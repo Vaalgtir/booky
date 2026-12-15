@@ -15,7 +15,7 @@ export async function buildApp() {
     logger: env.isTest ? false : { level: 'info' },
     // Nombre de proxys de confiance (Cloudflare → Traefik → nginx → api).
     trustProxy: (env.trustProxy || false) as unknown as boolean,
-    bodyLimit: 2 * 1024 * 1024,
+    bodyLimit: 10 * 1024 * 1024,
   });
   app.setErrorHandler((err, _req, reply) => sendError(reply as unknown as FastifyReply, err));
   await app.register(cookie);

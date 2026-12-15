@@ -1,0 +1,55 @@
+# Booky en production (Coolify). Le proxy de Coolify publie le service web ; rien n'est exposé sur l'hôte.
+# Variables à définir dans Coolify : POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD (ADMIN_NAME facultatif).
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: booky
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+      POSTGRES_DB: booky
+    volumes:
+      - booky-db:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booky -d booky"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://booky:${POSTGRES_PASSWORD}@db:5432/booky
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL manquant}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "2"
+    expose: ["3001"]
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    expose: ["80"]
+    networks: [internal, default]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  booky-db:
+
+networks:
+  internal:
+    internal: true
