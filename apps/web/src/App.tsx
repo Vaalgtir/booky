@@ -4,12 +4,14 @@ import { Spinner } from './components/ui';
 import { useMe } from './lib/queries';
 import { appSpace, demoSpace, SpaceProvider } from './lib/space';
 import { AppShell } from './routes/AppShell';
-import { DemoProject } from './routes/Demo';
 import { Landing } from './routes/Landing';
 import { Login } from './routes/Login';
 import { NotFound } from './routes/NotFound';
-import { ProjectPage } from './routes/ProjectPage';
+import { AppProjectLayout, DemoProjectLayout } from './routes/ProjectLayout';
 import { Projects } from './routes/Projects';
+import { Dashboard } from './routes/project/Dashboard';
+import { GraphPage } from './routes/project/GraphPage';
+import { SearchPage } from './routes/project/SearchPage';
 
 const DocumentPage = lazy(() => import('./routes/DocumentPage'));
 const Help = lazy(() => import('./routes/Help'));
@@ -42,6 +44,14 @@ function DemoSpace() {
   );
 }
 
+/** Sections d'un projet, communes à l'app et à la démo. */
+const projectRoutes = [
+  <Route key="dash" index element={<Dashboard />} />,
+  <Route key="graph" path="graphe" element={<GraphPage />} />,
+  <Route key="search" path="recherche" element={<SearchPage />} />,
+  <Route key="doc" path="d/:docId" element={<DocumentPage />} />,
+];
+
 export function App() {
   return (
     <Suspense fallback={<Loading />}>
@@ -49,19 +59,17 @@ export function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/demo" element={<DemoSpace />}>
-          <Route element={<AppShell />}>
-            <Route index element={<DemoProject />} />
-          </Route>
-          <Route path="d/:docId" element={<DocumentPage />} />
+          <Route element={<DemoProjectLayout />}>{projectRoutes}</Route>
         </Route>
         <Route path="/app" element={<RequireAuth />}>
           <Route element={<AppShell />}>
             <Route index element={<Projects />} />
             <Route path="aide" element={<Help />} />
             <Route path="aide/:slug" element={<Help />} />
-            <Route path="p/:pid" element={<ProjectPage />} />
           </Route>
-          <Route path="p/:pid/d/:docId" element={<DocumentPage />} />
+          <Route path="p/:pid" element={<AppProjectLayout />}>
+            {projectRoutes}
+          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

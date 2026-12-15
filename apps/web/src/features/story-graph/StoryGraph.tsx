@@ -15,13 +15,12 @@ import { StorylineModal } from './StorylineModal';
 interface Props {
   pid: string;
   graph: GraphDTO;
-  height: number;
   onOpenFolder: (folderId: string) => void;
 }
 
 const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : 'Action impossible');
 
-export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
+export function StoryGraph({ pid, graph, onOpenFolder }: Props) {
   const space = useSpace();
   const invalidate = useInvalidate();
   const [zoom, setZoom] = useState(64);
@@ -119,11 +118,7 @@ export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
   };
 
   return (
-    <section
-      aria-label="Vue graphique de l’histoire"
-      className="flex min-h-0 border-b border-line"
-      style={{ height }}
-    >
+    <section aria-label="Vue graphique de l’histoire" className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4">
           <strong className="text-sm text-strong">Lignes de narration</strong>
@@ -261,6 +256,10 @@ export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
                       textAnchor="middle"
                       fontSize={11.5}
                       fill="var(--text)"
+                      stroke="var(--bg)"
+                      strokeWidth={4}
+                      paintOrder="stroke"
+                      strokeLinejoin="round"
                       className="pointer-events-none"
                     >
                       {n.title.length > 22 ? `${n.title.slice(0, 21)}…` : n.title}

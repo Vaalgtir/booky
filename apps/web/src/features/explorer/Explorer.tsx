@@ -1,5 +1,5 @@
 import type { DocumentSummaryDTO, FolderDTO, TreeDTO } from '@booky/shared';
-import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { cx, IconButton } from '../../components/ui';
@@ -19,7 +19,8 @@ import { useSpace } from '../../lib/space';
 interface Props {
   pid: string;
   tree: TreeDTO;
-  focusFolderId?: string | null;
+  /** Dossier à ouvrir et montrer (`n` change à chaque demande, même pour le même dossier). */
+  reveal?: { id: string; n: number } | null;
   activeDocId?: string;
   compact?: boolean;
 }
@@ -27,13 +28,25 @@ interface Props {
 type DragItem = { kind: 'doc' | 'folder'; id: string };
 const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : 'Action impossible');
 
-export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = false }: Props) {
+export function Explorer({ pid, tree, reveal, activeDocId, compact = false }: Props) {
   const space = useSpace();
   const nav = useNavigate();
   const invalidate = useInvalidate();
-  const [open, setOpen] = useState<Set<string>>(
-    () => new Set(tree.folders.filter((f) => !f.parentId).map((f) => f.id)),
-  );
+  // Les dossiers ouverts sont mémorisés par projet : naviguer d'une note à l'autre ne les referme pas.
+  const openKey = `booky-explorer-open-${pid}`;
+  const [open, setOpen] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem(openKey);
+      if (saved) return new Set(JSON.parse(saved) as string[]);
+    } catch {
+      /* valeur illisible : on repart des dossiers racine */
+    }
+    return new Set(tree.folders.filter((f) => !f.parentId).map((f) => f.id));
+  });
+  useEffect(() => {
+    localStorage.setItem(openKey, JSON.stringify([...open]));
+  }, [open, openKey]);
+  const focusFolderId = reveal?.id ?? null;
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -57,26 +70,41 @@ export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = fals
     return f?.role ?? 'NONE';
   };
 
+  const openAncestors = useCallback(
+    (folderId: string | null) => {
+      if (!folderId) return;
+      setOpen((prev) => {
+        const next = new Set(prev);
+        let f = folderById.get(folderId);
+        while (f) {
+          next.add(f.id);
+          f = f.parentId ? folderById.get(f.parentId) : undefined;
+        }
+        return next.size === prev.size ? prev : next;
+      });
+    },
+    [folderById],
+  );
+
   // Ouvre et montre un dossier demandé depuis le graphe (« Recherches » d'une scène).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reveal.n` redemande le même dossier
   useEffect(() => {
-    if (!focusFolderId) return;
-    setOpen((prev) => {
-      const next = new Set(prev);
-      let f = folderById.get(focusFolderId);
-      while (f) {
-        next.add(f.id);
-        f = f.parentId ? folderById.get(f.parentId) : undefined;
-      }
-      return next;
-    });
+    if (!reveal) return;
+    openAncestors(reveal.id);
     setTimeout(
       () =>
         document
-          .getElementById(`folder-${focusFolderId}`)
+          .getElementById(`folder-${reveal.id}`)
           ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
       50,
     );
-  }, [focusFolderId, folderById]);
+  }, [reveal?.id, reveal?.n, openAncestors]);
+
+  // Le document ouvert reste visible dans l'arbre.
+  const activeFolder = tree.documents.find((d) => d.id === activeDocId)?.folderId ?? null;
+  useEffect(() => {
+    openAncestors(activeFolder);
+  }, [activeFolder, openAncestors]);
 
   const toggle = (id: string) =>
     setOpen((prev) => {

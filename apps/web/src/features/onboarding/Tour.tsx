@@ -23,7 +23,7 @@ const STEPS: Step[] = [
   {
     mood: 'neutre',
     title: 'Une ligne par personnage',
-    body: 'En haut de chaque projet, la vue graphique : chaque personnage a sa ligne. Double-cliquez sur une ligne pour poser une scène. Quand plusieurs personnages sont dans la même scène, leurs lignes s’y rejoignent.',
+    body: 'Dans chaque projet, la section Vue graphique donne une ligne à chaque personnage. Double-cliquez sur une ligne pour poser une scène. Quand plusieurs personnages sont dans la même scène, leurs lignes s’y rejoignent.',
   },
   {
     mood: 'lit',
@@ -33,7 +33,7 @@ const STEPS: Step[] = [
   {
     mood: 'ecrit',
     title: 'Des chapitres écrits à la main',
-    body: 'Sous le graphe, l’explorateur range vos chapitres, recherches et personnages. Les notes acceptent le copier-coller ; les chapitres, non : ils s’écrivent au clavier, et Booky en garde la preuve. ⌘J ouvre vos notes à côté du chapitre.',
+    body: 'Dans la barre de gauche, l’explorateur range vos chapitres, recherches et personnages. Les notes acceptent le copier-coller ; les chapitres, non : ils s’écrivent au clavier, et Booky en garde la preuve. ⌘J ouvre vos notes à côté du chapitre.',
   },
   {
     mood: 'neutre',

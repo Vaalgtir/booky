@@ -31,13 +31,13 @@ async function shot(page, name) {
 }
 
 async function openDemo(page) {
-  await page.goto(`${base}/demo`);
-  await page.getByText('Maëlle').first().waitFor();
+  await page.goto(`${base}/demo/graphe`);
+  await page.locator('[aria-label^="Scène :"]').first().waitFor();
 }
 
 async function openChapter(page, title) {
-  await openDemo(page);
-  await page.getByText(title).last().click();
+  await page.goto(`${base}/demo`);
+  await page.getByRole('complementary', { name: 'Navigation du projet' }).getByRole('link', { name: title }).click();
   await page.waitForURL('**/demo/d/**');
   await page.locator('.ProseMirror').waitFor();
 }

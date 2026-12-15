@@ -38,15 +38,12 @@ export function layoutGraph(
   const width = Math.max(minWidth, xOf(tMax) + 220);
   const height = TOP + 24 + Math.max(1, sorted.length) * LANE_GAP;
 
+  const allYs = [...laneY.values()].sort((a, b) => a - b);
   const nodePos = new Map<string, { x: number; y: number; shared: boolean }>();
   for (const n of nodes) {
     const ys = n.lanes.map((l) => laneY.get(l.storylineId)).filter((y): y is number => y !== undefined);
     if (!ys.length) continue;
-    nodePos.set(n.id, {
-      x: xOf(n.time),
-      y: ys.reduce((a, b) => a + b, 0) / ys.length,
-      shared: ys.length > 1,
-    });
+    nodePos.set(n.id, { x: xOf(n.time), y: sharedNodeY(ys, allYs), shared: ys.length > 1 });
   }
 
   const paths = sorted.map((s) => {
@@ -77,6 +74,35 @@ export function layoutGraph(
   for (let t = Math.ceil(tMin / step) * step; xOf(t) < width - 40; t += step) ticks.push({ t, x: xOf(t) });
 
   return { width, height, laneY, nodePos, paths, xOf, tOf, ticks, tMin, tMax };
+}
+
+/** Distance minimale entre une scène partagée et la ligne d'un personnage qui n'y est pas. */
+const CLEARANCE = 24;
+
+/**
+ * Hauteur d'une scène partagée : au milieu de ses lignes, sauf si la ligne d'un personnage
+ * absent de la scène passe par là (A et C réunis, B entre les deux). La scène se pose alors
+ * entre deux lignes, au plus près du milieu, pour qu'on ne croie pas que B en fait partie.
+ */
+export function sharedNodeY(memberYs: number[], allYs: number[]): number {
+  if (memberYs.length < 2) return memberYs[0];
+  const mean = memberYs.reduce((a, b) => a + b, 0) / memberYs.length;
+  const lo = Math.min(...memberYs);
+  const hi = Math.max(...memberYs);
+  const members = new Set(memberYs);
+  const others = allYs.filter((y) => !members.has(y) && y > lo && y < hi);
+  if (others.every((y) => Math.abs(y - mean) >= CLEARANCE)) return mean;
+  const inside = allYs.filter((y) => y >= lo && y <= hi);
+  let best = mean;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < inside.length - 1; i++) {
+    const mid = (inside[i] + inside[i + 1]) / 2;
+    if (Math.abs(mid - mean) < bestDist) {
+      best = mid;
+      bestDist = Math.abs(mid - mean);
+    }
+  }
+  return best;
 }
 
 export const LANE_COLORS = [
