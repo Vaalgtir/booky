@@ -1,0 +1,32 @@
+# Booky
+
+Plateforme d'écriture de livre. Tout le produit (textes, commits, interface) est en français. Lancement, commandes et organisation : voir `README.md`.
+
+## Stack
+
+- npm workspaces : `packages/shared` (TypeScript consommé tel quel, Zod 4), `apps/api` (Fastify 5, Prisma 6, Postgres 17), `apps/web` (React 19, Vite 7, react-router 7, TanStack Query 5, Tailwind 4, TipTap 3, Excalidraw).
+- Front et back séparés, pas de Next.js. Biome pour le lint et le format.
+- Le front n'appelle l'API que via `/api` (proxy Vite en dev, nginx en Docker) : même origine, cookie de session httpOnly.
+
+## Règles produit à ne pas casser
+
+- **Chapitres écrits à la main.** Un document `kind = CHAPTER` refuse le collage externe et les insertions massives (`apps/web/src/features/editor/chapterGuard.ts`). Le client envoie le journal de frappe (`ops`) ; l'API le rejoue et refuse tout écart, toute insertion de plus de 40 caractères absente du texte ou des suppressions récentes, et toute vitesse non humaine (`apps/api/src/lib/writing.ts`, `packages/shared/src/writing.ts`). Les notes (`NOTE`) acceptent le collage. Une note ne peut pas devenir un chapitre.
+- **Chaîne d'instantanés.** `WritingSnapshot` : un instantané par minute au plus, diff compact (`diffWordsWithSpace`, sans perte : `diffWords` perd des espaces) et empreinte SHA-256 chaînée. Toute écriture dans la chaîne passe par `lockChain` (verrou Postgres par document). `/proof/verify` doit rester `ok`.
+- **Démo en lecture seule.** `/api/demo/*` n'expose que des GET (403 sinon) sur le projet `isDemo`, créé au démarrage par `apps/api/src/seed`. Toute écriture sur un projet de démo est refusée, même authentifiée. Le front réutilise les mêmes écrans avec `useSpace().readOnly`.
+- **Versions** : arbre via `parentId` ; restaurer crée une version RESTORE, « repartir de » crée un nouveau document. Rien n'est effacé.
+- Pas d'inscription : comptes créés par `create-user` ; la landing renvoie vers un mailto.
+
+## Tests
+
+- `npm test -w @booky/api` tourne sur la base `booky_test` (créée par `deploy/init-test-db.sql`), jamais sur `booky`. Ne pas lancer `prisma migrate reset`.
+- Parcours navigateur : Playwright est installé à la racine ; `scripts/screenshots.mjs` montre comment piloter la démo.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

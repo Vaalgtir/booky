@@ -1,3 +1,58 @@
 # Booky
 
 Plateforme d'écriture de livre : lignes de narration par personnage, notes et recherches, chapitres écrits à la main avec preuve d'écriture.
+
+## Lancer Booky
+
+**En un clic (macOS)** : double-cliquer sur `start.command` (Docker Desktop doit tourner). Booky s'ouvre sur http://localhost:8080.
+
+**En ligne de commande** :
+
+```sh
+docker compose up -d --build --wait
+```
+
+Port déjà pris ? `BOOKY_PORT=8090 docker compose up -d --build --wait`.
+
+Compte créé au premier démarrage : `admin@booky.local` / `booky` (à changer via `ADMIN_EMAIL` et `ADMIN_PASSWORD`). La démo publique, en lecture seule, est sur `/demo`.
+
+## Créer un compte
+
+Il n'y a pas d'inscription : les comptes sont créés à la main.
+
+```sh
+docker compose exec api node dist/create-user.js personne@exemple.fr "Prénom"
+# en développement : npm run user:create -w @booky/api -- personne@exemple.fr "Prénom"
+```
+
+Un mot de passe est généré et affiché une seule fois (ou passez-le en troisième argument). Relancer la commande sur un compte existant réinitialise son mot de passe.
+
+## Développement
+
+Node 22 et Docker sont nécessaires (la base Postgres tourne dans Docker).
+
+```sh
+cp .env.example .env
+npm install
+npm run dev          # base Postgres + API (port 3001) + front Vite (port 5173)
+```
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run typecheck` | vérification TypeScript de tous les paquets |
+| `npm run lint` | Biome (lint et format) |
+| `npm test` | tests (paquet partagé et API, sur la base `booky_test`) |
+| `node scripts/screenshots.mjs [url]` | régénère les captures de la landing à partir de la démo |
+
+## Organisation
+
+```
+packages/shared   schémas Zod, types, texte brut et opérations de frappe (front et API)
+apps/api          Fastify + Prisma (Postgres) : auth, projets, graphe, versions, preuve d'écriture, démo
+apps/web          React + Vite : landing, démo, graphe, explorateur, éditeurs, historique, aide
+deploy/           compose de production (Coolify) et script SQL de la base de test
+```
+
+## Production
+
+`deploy/docker-compose.yml` est prévu pour Coolify : aucun port publié, réseau interne pour la base, variables obligatoires `POSTGRES_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. Le cookie de session y est `Secure` (HTTPS obligatoire).
