@@ -52,6 +52,17 @@ export interface TreeDTO {
   documents: DocumentSummaryDTO[];
 }
 
+/** Commentaire sur un passage : le passage porte une marque `comment` (attribut `id`) dans le contenu. */
+export interface CommentDTO {
+  id: string;
+  documentId: string;
+  body: string;
+  quote: string;
+  resolved: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface VersionDTO {
   id: string;
   parentId: string | null;
@@ -197,4 +208,5 @@ export interface DemoSnapshot {
   nodes: StoryNodeDTO[];
   events: DemoEvent[];
   snapshots: DemoSnapshotRecord[];
+  comments: CommentDTO[];
 }

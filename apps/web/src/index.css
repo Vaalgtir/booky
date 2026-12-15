@@ -203,3 +203,17 @@ button {
     animation: none !important;
   }
 }
+
+/* Surlignage et passages commentés */
+.manuscript .ProseMirror mark {
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+}
+.manuscript .ProseMirror .comment-anchor {
+  border-radius: 2px;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}

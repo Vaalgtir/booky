@@ -1,4 +1,6 @@
 import {
+  commentCreateSchema,
+  commentUpdateSchema,
   contentSaveSchema,
   countWords,
   docToPlainText,
@@ -27,6 +29,7 @@ import {
   EMPTY_DRAWING,
   isInsideFolder,
   rootRoleOf,
+  toCommentDTO,
   toDocumentDTO,
   toFolderDTO,
   toNodeDTO,
@@ -344,6 +347,34 @@ export async function writeRoutes(app: FastifyInstance) {
     const { doc } = await documentFor(me(req), req.params.id, true);
     if (doc.kind !== 'CHAPTER') return { ok: true };
     await prisma.$transaction((tx) => createSnapshot(tx, doc.id, doc.plainText, new Date()));
+    return { ok: true };
+  });
+
+  /* ---------- Commentaires ---------- */
+
+  app.post('/documents/:id/comments', async (req: P<{ id: string }>) => {
+    const { doc } = await documentFor(me(req), req.params.id, true);
+    const input = parse(commentCreateSchema, req.body);
+    const c = await prisma.comment.create({ data: { documentId: doc.id, ...input } });
+    return toCommentDTO(c);
+  });
+
+  const commentFor = async (req: FastifyRequest, id: string) => {
+    const c = await prisma.comment.findUnique({ where: { id } });
+    if (!c) throw notFound('Commentaire introuvable');
+    await documentFor(me(req), c.documentId, true);
+    return c;
+  };
+
+  app.patch('/comments/:id', async (req: P<{ id: string }>) => {
+    const c = await commentFor(req, req.params.id);
+    const input = parse(commentUpdateSchema, req.body);
+    return toCommentDTO(await prisma.comment.update({ where: { id: c.id }, data: input }));
+  });
+
+  app.delete('/comments/:id', async (req: P<{ id: string }>) => {
+    const c = await commentFor(req, req.params.id);
+    await prisma.comment.delete({ where: { id: c.id } });
     return { ok: true };
   });
 

@@ -71,8 +71,6 @@ export function NotesPanel({
   });
   const [current, setCurrent] = useState<string | null>(tabs[0] ?? null);
   const [q, setQ] = useState('');
-  const drag = useRef<{ x: number; w: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(storeKey, JSON.stringify(tabs));
@@ -94,39 +92,18 @@ export function NotesPanel({
         .filter((n) => !tabs.includes(n.id))
         .slice(0, 6);
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') onWidthCommit(Math.min(PANEL_MAX, width + 20));
-    if (e.key === 'ArrowRight') onWidthCommit(Math.max(PANEL_MIN, width - 20));
-  };
-
   return (
     <section
       aria-label="Panneau de notes"
       className="absolute top-0 right-0 bottom-0 z-20 flex flex-col border-l border-line bg-page shadow-[-18px_0_40px_-24px_rgba(0,0,0,.35)]"
       style={{ width }}
     >
-      <button
-        type="button"
-        aria-label={`Redimensionner le panneau de notes (${width} px)`}
-        className="absolute top-0 bottom-0 -left-1.5 z-10 flex w-3 cursor-col-resize touch-none items-center justify-center bg-transparent"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, w: width };
-          setDragging(true);
-        }}
-        onPointerMove={(e) => {
-          if (!drag.current) return;
-          onWidth(Math.max(PANEL_MIN, Math.min(PANEL_MAX, drag.current.w - (e.clientX - drag.current.x))));
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-          setDragging(false);
-          onWidthCommit(width);
-        }}
-        onKeyDown={onKey}
-      >
-        <span className={cx('h-11 w-1 rounded-full', dragging ? 'bg-accent' : 'bg-line')} />
-      </button>
+      <ResizeHandle
+        label="le panneau de notes"
+        width={width}
+        onWidth={onWidth}
+        onWidthCommit={onWidthCommit}
+      />
 
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <strong className="text-[15px] text-strong">Notes</strong>
@@ -260,5 +237,49 @@ function PanelNoteEditor({ doc, pid, onReload }: { doc: DocumentDTO; pid: string
         />
       </div>
     </div>
+  );
+}
+
+/** Poignée sur le bord gauche d'un panneau latéral droit (souris ou flèches du clavier). */
+export function ResizeHandle({
+  label,
+  width,
+  onWidth,
+  onWidthCommit,
+}: {
+  label: string;
+  width: number;
+  onWidth: (w: number) => void;
+  onWidthCommit: (w: number) => void;
+}) {
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') onWidthCommit(Math.min(PANEL_MAX, width + 20));
+    if (e.key === 'ArrowRight') onWidthCommit(Math.max(PANEL_MIN, width - 20));
+  };
+  return (
+    <button
+      type="button"
+      aria-label={`Redimensionner ${label} (${width} px)`}
+      className="absolute top-0 bottom-0 -left-1.5 z-10 flex w-3 cursor-col-resize touch-none items-center justify-center bg-transparent"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, w: width };
+        setDragging(true);
+      }}
+      onPointerMove={(e) => {
+        if (!drag.current) return;
+        onWidth(Math.max(PANEL_MIN, Math.min(PANEL_MAX, drag.current.w - (e.clientX - drag.current.x))));
+      }}
+      onPointerUp={() => {
+        drag.current = null;
+        setDragging(false);
+        onWidthCommit(width);
+      }}
+      onKeyDown={onKey}
+    >
+      <span className={cx('h-11 w-1 rounded-full', dragging ? 'bg-accent' : 'bg-line')} />
+    </button>
   );
 }

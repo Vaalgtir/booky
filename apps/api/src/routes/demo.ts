@@ -2,7 +2,7 @@ import type { DemoSnapshot } from '@booky/shared';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../db';
 import { forbidden, notFound } from '../lib/http';
-import { toNodeDTO, toProjectDTO } from '../lib/projects';
+import { toCommentDTO, toNodeDTO, toProjectDTO } from '../lib/projects';
 import { toSnapshotRecord } from '../lib/writing';
 
 /**
@@ -35,10 +35,11 @@ export async function demoRoutes(app: FastifyInstance) {
       prisma.storyNode.findMany({ where, include: { lanes: true }, orderBy: { time: 'asc' } }),
     ]);
     const docIds = { documentId: { in: documents.map((d) => d.id) } };
-    const [versions, events, snapshots] = await Promise.all([
+    const [versions, events, snapshots, comments] = await Promise.all([
       prisma.documentVersion.findMany({ where: docIds, orderBy: { createdAt: 'asc' } }),
       prisma.writingEvent.findMany({ where: docIds, orderBy: [{ ts: 'asc' }, { id: 'asc' }] }),
       prisma.writingSnapshot.findMany({ where: docIds, orderBy: { seq: 'asc' } }),
+      prisma.comment.findMany({ where: docIds, orderBy: { createdAt: 'asc' } }),
     ]);
     reply.header('cache-control', 'no-store');
     return {
@@ -96,6 +97,7 @@ export async function demoRoutes(app: FastifyInstance) {
         size: e.size,
       })),
       snapshots: snapshots.map((s) => ({ documentId: s.documentId, ...toSnapshotRecord(s) })),
+      comments: comments.map(toCommentDTO),
     };
   });
 }

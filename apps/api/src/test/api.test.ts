@@ -248,3 +248,71 @@ describe('graphe', () => {
     expect(research.folderId).toBeTruthy();
   });
 });
+
+describe('commentaires et mise en forme', () => {
+  let c: Client;
+  let other: Client;
+  beforeAll(async () => {
+    c = await login();
+    other = await login();
+  });
+
+  it('commente un passage, le modifie, le résout et le supprime ; personne d’autre n’y touche', async () => {
+    const p = await newProject(c);
+    const doc = (
+      await c.call('POST', `/api/projects/${p.id}/documents`, { title: 'N', folderId: p.research })
+    ).body;
+    const created = await c.call('POST', `/api/documents/${doc.id}/comments`, {
+      body: ' À revoir ',
+      quote: 'Il',
+    });
+    expect(created.status).toBe(200);
+    expect(created.body).toMatchObject({ body: 'À revoir', quote: 'Il', resolved: false });
+    const id = created.body.id;
+    expect((await c.call('POST', `/api/documents/${doc.id}/comments`, { body: '   ' })).status).toBe(400);
+    expect((await other.call('GET', `/api/documents/${doc.id}/comments`)).status).toBe(404);
+    expect((await other.call('PATCH', `/api/comments/${id}`, { body: 'pirate' })).status).toBe(404);
+    expect((await other.call('DELETE', `/api/comments/${id}`)).status).toBe(404);
+    const patched = await c.call('PATCH', `/api/comments/${id}`, { resolved: true, body: 'Revu' });
+    expect(patched.body).toMatchObject({ resolved: true, body: 'Revu' });
+    expect((await c.call('GET', `/api/documents/${doc.id}/comments`)).body).toHaveLength(1);
+    expect((await c.call('DELETE', `/api/comments/${id}`)).status).toBe(200);
+    expect((await c.call('GET', `/api/documents/${doc.id}/comments`)).body).toHaveLength(0);
+  });
+
+  it('accepte la mise en forme et les ancres de commentaire dans un chapitre sans toucher à la preuve', async () => {
+    const p = await newProject(c);
+    const ch = (await c.call('POST', `/api/projects/${p.id}/documents`, { title: 'C', folderId: p.chapters }))
+      .body;
+    const text = 'Il pleuvait sur Ys.';
+    const typed = await c.call('PUT', `/api/documents/${ch.id}/content`, {
+      content: docOf(text),
+      rev: 0,
+      ops: typingOps('', text),
+    });
+    expect(typed.status).toBe(200);
+    const marked = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'Il pleuvait',
+              marks: [{ type: 'bold' }, { type: 'uppercase' }, { type: 'comment', attrs: { id: 'x' } }],
+            },
+            { type: 'text', text: ' sur Ys.', marks: [{ type: 'highlight', attrs: { color: '#ff0' } }] },
+          ],
+        },
+      ],
+    };
+    const r = await c.call('PUT', `/api/documents/${ch.id}/content`, {
+      content: marked,
+      rev: typed.body.rev,
+      ops: [],
+    });
+    expect(r.status).toBe(200);
+    expect((await c.call('GET', `/api/documents/${ch.id}/proof/verify`)).body.ok).toBe(true);
+  });
+});

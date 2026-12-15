@@ -1,4 +1,5 @@
 import type {
+  CommentDTO,
   DocumentDTO,
   GraphDTO,
   ProjectDTO,
@@ -118,10 +119,19 @@ export function useProofVerify(id: string | undefined, enabled = true) {
   });
 }
 
+export function useComments(id: string | undefined) {
+  const { apiBase } = useSpace();
+  return useQuery({
+    queryKey: [apiBase, 'comments', id],
+    queryFn: () => api.get<CommentDTO[]>(`${apiBase}/documents/${id}/comments`),
+    enabled: !!id,
+  });
+}
+
 /** Invalide les données d'un projet après une modification. */
 export function useInvalidate() {
   const qc = useQueryClient();
   const { apiBase } = useSpace();
-  return (what: 'tree' | 'graph' | 'project' | 'versions' | 'proof' | 'doc', id?: string) =>
+  return (what: 'tree' | 'graph' | 'project' | 'versions' | 'proof' | 'doc' | 'comments', id?: string) =>
     qc.invalidateQueries({ queryKey: id ? [apiBase, what, id] : [apiBase, what] });
 }

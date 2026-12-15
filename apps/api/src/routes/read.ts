@@ -4,6 +4,7 @@ import { prisma } from '../db';
 import { documentFor, projectFor, type Viewer } from '../lib/access';
 import { notFound } from '../lib/http';
 import {
+  toCommentDTO,
   toDocumentDTO,
   toFolderDTO,
   toNodeDTO,
@@ -106,6 +107,15 @@ export function registerReadRoutes(app: FastifyInstance, viewerOf: (req: Fastify
       return { ...toVersionDTO(v, doc.headVersionId), content: v.content, plainText: v.plainText };
     },
   );
+
+  app.get('/documents/:id/comments', async (req: P<{ id: string }>) => {
+    const { doc } = await documentFor(viewerOf(req), req.params.id);
+    const comments = await prisma.comment.findMany({
+      where: { documentId: doc.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    return comments.map(toCommentDTO);
+  });
 
   app.get('/documents/:id/proof', async (req: P<{ id: string }>) => {
     const { doc } = await documentFor(viewerOf(req), req.params.id);

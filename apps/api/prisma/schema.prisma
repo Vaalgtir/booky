@@ -110,6 +110,7 @@ model Document {
   versions        DocumentVersion[]
   events          WritingEvent[]
   snapshots       WritingSnapshot[]
+  comments        Comment[]
   chapterOf       StoryNode?        @relation("NodeChapter")
 
   @@index([projectId])
@@ -129,6 +130,22 @@ model DocumentVersion {
   label      String?
   source     VersionSource    @default(AUTO)
   createdAt  DateTime         @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+/// Commentaire sur un passage. Le passage est repéré dans le contenu du document par une
+/// marque `comment` qui porte l'id du commentaire (rien n'est ajouté au texte lui-même).
+model Comment {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  body       String
+  /// Passage commenté au moment de la création (affiché s'il disparaît du texte).
+  quote      String   @default("")
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([documentId, createdAt])
 }

@@ -1,4 +1,5 @@
 import type {
+  CommentDTO,
   DocumentDTO,
   DocumentSummaryDTO,
   FolderDTO,
@@ -8,6 +9,7 @@ import type {
   VersionDTO,
 } from '@booky/shared';
 import type {
+  Comment,
   Document,
   DocumentVersion,
   Folder,
@@ -107,6 +109,18 @@ export function toDocumentDTO(d: Document, storyNodeId: string | null): Document
     plainText: d.plainText,
     rev: d.rev,
     storyNodeId,
+  };
+}
+
+export function toCommentDTO(c: Comment): CommentDTO {
+  return {
+    id: c.id,
+    documentId: c.documentId,
+    body: c.body,
+    quote: c.quote,
+    resolved: c.resolved,
+    createdAt: c.createdAt.toISOString(),
+    updatedAt: c.updatedAt.toISOString(),
   };
 }
 

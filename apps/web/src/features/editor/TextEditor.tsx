@@ -1,4 +1,6 @@
 import { countWords, diffToOp, docToPlainText } from '@booky/shared';
+import Highlight from '@tiptap/extension-highlight';
+import { FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import { Placeholder } from '@tiptap/extensions';
 import { type Editor, EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -6,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { cx } from '../../components/ui';
 import { type BlockedKind, ChapterGuard } from './chapterGuard';
+import { CommentMark, Uppercase } from './marks';
+import { SelectionMenu } from './SelectionMenu';
 import type { SaveState } from './useSaver';
 
 interface Props {
@@ -18,6 +22,10 @@ interface Props {
   typewriter?: boolean;
   variant?: 'manuscript' | 'note';
   placeholder?: string;
+  /** Bouton « Commenter » du menu de sélection. */
+  onComment?: (sel: { from: number; to: number; quote: string }) => void;
+  /** Clic sur un passage commenté. */
+  onCommentClick?: (id: string) => void;
 }
 
 /** Éditeur de texte (TipTap). En mode chapitre, il tient le journal de frappe. */
@@ -31,6 +39,8 @@ export function TextEditor({
   typewriter,
   variant = 'manuscript',
   placeholder,
+  onComment,
+  onCommentClick,
 }: Props) {
   const lastPlain = useRef(docToPlainText(content));
   const lastToast = useRef(0);
@@ -45,10 +55,15 @@ export function TextEditor({
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
         link: false,
-        underline: false,
         code: false,
         codeBlock: false,
       }),
+      Highlight.configure({ multicolor: true }),
+      TextStyle,
+      FontFamily,
+      FontSize,
+      Uppercase,
+      CommentMark,
       Placeholder.configure({
         placeholder: placeholder ?? (chapter ? 'Il était une fois…' : 'Écrivez ou collez vos notes…'),
       }),
@@ -110,8 +125,15 @@ export function TextEditor({
   }, [editor, readOnly]);
 
   return (
-    <div className={cx('manuscript', variant === 'note' && 'note')}>
+    <div
+      className={cx('manuscript', variant === 'note' && 'note')}
+      onClick={(e) => {
+        const id = (e.target as HTMLElement).closest('[data-comment-id]')?.getAttribute('data-comment-id');
+        if (id) onCommentClick?.(id);
+      }}
+    >
       <EditorContent editor={editor} />
+      {editor && !readOnly && <SelectionMenu editor={editor} onComment={onComment} />}
     </div>
   );
 }

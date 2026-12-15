@@ -1,6 +1,9 @@
 import {
   activeMsOf,
   buildProof,
+  type CommentDTO,
+  commentCreateSchema,
+  commentUpdateSchema,
   contentSaveSchema,
   countWords,
   type DemoDocument,
@@ -54,7 +57,7 @@ import { sha256 } from './sha256';
  */
 
 export const DEMO_PREFIX = '/api/demo';
-const STORAGE_KEY = 'booky-demo-state-v1';
+const STORAGE_KEY = 'booky-demo-state-v2';
 const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
 const EMPTY_DRAWING = { elements: [], files: {} };
 const AUTO_VERSION_INTERVAL_MS = 5 * 60_000;
@@ -435,6 +438,7 @@ function removeDocument(s: DemoSnapshot, id: string) {
   s.versions = s.versions.filter((v) => v.documentId !== id);
   s.events = s.events.filter((e) => e.documentId !== id);
   s.snapshots = s.snapshots.filter((x) => x.documentId !== id);
+  s.comments = s.comments.filter((c) => c.documentId !== id);
   for (const n of s.nodes) if (n.chapterDocId === id) n.chapterDocId = null;
   for (const l of s.storylines) if (l.characterDocId === id) l.characterDocId = null;
 }
@@ -670,6 +674,43 @@ route('GET', '/documents/:id/proof/verify', (s, p) => {
 route('POST', '/documents/:id/proof/flush', (s, p) => {
   const d = docOf(s, p.id as string);
   if (d.kind === 'CHAPTER') createSnapshot(s, d.id, d.plainText, Date.now());
+  return { ok: true };
+});
+
+/* Commentaires */
+
+route('GET', '/documents/:id/comments', (s, p): CommentDTO[] => {
+  const d = docOf(s, p.id as string);
+  return s.comments.filter((c) => c.documentId === d.id);
+});
+route('POST', '/documents/:id/comments', (s, p, body): CommentDTO => {
+  const d = docOf(s, p.id as string);
+  const input = parse(commentCreateSchema, body);
+  const now = nowIso();
+  const c: CommentDTO = {
+    id: newId(),
+    documentId: d.id,
+    ...input,
+    resolved: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  s.comments.push(c);
+  return c;
+});
+const commentOf = (s: DemoSnapshot, id: string) => {
+  const c = s.comments.find((x) => x.id === id);
+  if (!c) throw notFound('Commentaire introuvable');
+  return c;
+};
+route('PATCH', '/comments/:id', (s, p, body): CommentDTO => {
+  const c = commentOf(s, p.id as string);
+  Object.assign(c, parse(commentUpdateSchema, body), { updatedAt: nowIso() });
+  return c;
+});
+route('DELETE', '/comments/:id', (s, p) => {
+  const c = commentOf(s, p.id as string);
+  s.comments = s.comments.filter((x) => x !== c);
   return { ok: true };
 });
 

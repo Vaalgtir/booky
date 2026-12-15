@@ -88,10 +88,22 @@ export const nodeUpdateSchema = z.object({
   lanes: z.array(nodeLaneSchema).min(1).optional(),
 });
 
+export const commentCreateSchema = z.object({
+  body: z.string().trim().min(1, 'Le commentaire est vide').max(4000),
+  quote: z.string().max(600).default(''),
+});
+
+export const commentUpdateSchema = z.object({
+  body: z.string().trim().min(1, 'Le commentaire est vide').max(4000).optional(),
+  resolved: z.boolean().optional(),
+});
+
 export const prefsSchema = z.object({
   theme: z.enum(['light', 'dark', 'system']).optional(),
   notesPanelWidth: z.number().int().min(320).max(720).optional(),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+export type CommentCreateInput = z.input<typeof commentCreateSchema>;
+export type CommentUpdateInput = z.infer<typeof commentUpdateSchema>;
 export type ContentSaveInput = z.infer<typeof contentSaveSchema>;
