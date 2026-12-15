@@ -1,0 +1,41 @@
+{
+  "name": "@booky/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@booky/shared": "*",
+    "@excalidraw/excalidraw": "^0.18.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/carlito": "^5.3.1",
+    "@tanstack/react-query": "^5.108.7",
+    "@tiptap/extensions": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "diff": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@mdx-js/rollup": "^3.1.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}

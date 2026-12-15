@@ -1,0 +1,205 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/literata";
+@import "@fontsource/carlito/400.css";
+@import "@fontsource/carlito/700.css";
+@import "@fontsource/carlito/400-italic.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Couleurs du thème : clair par défaut, sombre façon VS Code (jamais noir pur). */
+:root {
+  --bg: #ffffff;
+  --page: #fbfbfa;
+  --side: #f7f7f5;
+  --text: #37352f;
+  --strong: #191919;
+  --muted: #6b6a66;
+  --border: #eae9e5;
+  --hover: #ebeae6;
+  --chip: #f1f0ec;
+  --accent: #e0583a;
+  --accent-text: #c2410c;
+  --accent-soft: #fff1ec;
+  --accent-soft-text: #9a3412;
+  --primary: #191919;
+  --primary-text: #ffffff;
+  --ok: #15803d;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #212328;
+  --page: #1e2024;
+  --side: #1b1d21;
+  --text: #cdcfcc;
+  --strong: #e1e2df;
+  --muted: #8e9198;
+  --border: #33363c;
+  --hover: #2b2e34;
+  --chip: #2b2e34;
+  --accent: #e0583a;
+  --accent-text: #f0a48e;
+  --accent-soft: #3a2c28;
+  --accent-soft-text: #f0a48e;
+  --primary: #d4d5d2;
+  --primary-text: #1b1d21;
+  --ok: #6fcf8f;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
+  --font-manuscript: Carlito, Calibri, Aptos, sans-serif;
+  --color-bg: var(--bg);
+  --color-page: var(--page);
+  --color-side: var(--side);
+  --color-ink: var(--text);
+  --color-strong: var(--strong);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-hover: var(--hover);
+  --color-chip: var(--chip);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-text: var(--accent-soft-text);
+  --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
+  --color-ok: var(--ok);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Texte des chapitres et des notes : rendu proche de Word. */
+.manuscript .ProseMirror {
+  font-family: var(--font-manuscript);
+  font-size: 16px;
+  line-height: 1.6;
+  outline: none;
+  color: var(--text);
+  min-height: 60vh;
+  padding-bottom: 40vh;
+}
+.manuscript .ProseMirror p {
+  margin: 0 0 0.85em;
+}
+.manuscript .ProseMirror h1,
+.manuscript .ProseMirror h2,
+.manuscript .ProseMirror h3 {
+  font-weight: 700;
+  color: var(--strong);
+  margin: 1.2em 0 0.5em;
+  line-height: 1.3;
+}
+.manuscript .ProseMirror h1 {
+  font-size: 1.6em;
+}
+.manuscript .ProseMirror h2 {
+  font-size: 1.35em;
+}
+.manuscript .ProseMirror h3 {
+  font-size: 1.15em;
+}
+.manuscript .ProseMirror blockquote {
+  margin: 0 0 0.85em;
+  padding-left: 1em;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+.manuscript .ProseMirror ul,
+.manuscript .ProseMirror ol {
+  padding-left: 1.4em;
+  margin: 0 0 0.85em;
+}
+.manuscript .ProseMirror ul {
+  list-style: disc;
+}
+.manuscript .ProseMirror ol {
+  list-style: decimal;
+}
+.manuscript .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.manuscript.note .ProseMirror {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  min-height: 200px;
+  padding-bottom: 80px;
+}
+.ProseMirror-focused .caret-accent {
+  caret-color: var(--accent);
+}
+.manuscript .ProseMirror {
+  caret-color: var(--accent);
+}
+
+/* Aide (MDX) */
+.prose-help h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 2rem;
+  margin: 0 0 1rem;
+  color: var(--strong);
+}
+.prose-help h2 {
+  font-weight: 600;
+  font-size: 1.15rem;
+  margin: 2rem 0 0.6rem;
+  color: var(--strong);
+}
+.prose-help p,
+.prose-help li {
+  line-height: 1.7;
+  font-size: 15px;
+}
+.prose-help p {
+  margin: 0 0 0.9rem;
+  color: var(--text);
+}
+.prose-help ol,
+.prose-help ul {
+  padding-left: 1.3rem;
+  margin: 0 0 1rem;
+}
+.prose-help ol {
+  list-style: decimal;
+}
+.prose-help ul {
+  list-style: disc;
+}
+.prose-help kbd {
+  font: 12px var(--font-sans);
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--side);
+}
+.prose-help strong {
+  color: var(--strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

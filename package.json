@@ -2,7 +2,10 @@
   "name": "booky",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "docker compose up -d db --wait && concurrently -n api,web -c blue,magenta \"npm run dev -w @booky/api\" \"npm run dev -w @booky/web\"",
     "build": "npm run build -w @booky/api && npm run build -w @booky/web",
@@ -14,7 +17,10 @@
   "devDependencies": {
     "@biomejs/biome": "^2.2.0",
     "concurrently": "^9.2.0",
+    "playwright": "^1.66.0",
     "typescript": "^5.9.2"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }
