@@ -1,0 +1,52 @@
+# Booky en local : `docker compose up -d --build` (ou double-clic sur start.command)
+# puis http://localhost:8080
+name: booky
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: booky
+      POSTGRES_PASSWORD: booky
+      POSTGRES_DB: booky
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./deploy/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booky -d booky"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://booky:booky@db:5432/booky
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@booky.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-booky}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      COOKIE_SECURE: "false"
+      TRUST_PROXY: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:

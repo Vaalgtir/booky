@@ -1,0 +1,244 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { prisma } from '../db';
+import { ensureDemo } from '../seed/bootstrap';
+import { type Client, docOf, getApp, login, newProject, typingOps } from './helpers';
+
+const silent = { info() {}, warn() {}, error() {} } as never;
+
+beforeAll(async () => {
+  await getApp();
+});
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+describe('authentification et accès', () => {
+  it('refuse sans session et avec un mauvais mot de passe', async () => {
+    const a = await getApp();
+    expect((await a.inject({ url: '/api/projects' })).statusCode).toBe(401);
+    const r = await a.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: 'x@y.fr', password: 'no' },
+    });
+    expect(r.statusCode).toBe(401);
+  });
+
+  it('cache le projet d’un autre utilisateur', async () => {
+    const alice = await login();
+    const bob = await login();
+    const p = await newProject(alice);
+    expect((await bob.call('GET', `/api/projects/${p.id}/tree`)).status).toBe(404);
+    expect((await bob.call('PATCH', `/api/projects/${p.id}`, { title: 'pirate' })).status).toBe(404);
+  });
+});
+
+describe('démo publique', () => {
+  it('se lit sans compte et refuse toute écriture', async () => {
+    const a = await getApp();
+    const demo = await ensureDemo(silent);
+    const graph = await a.inject({ url: `/api/demo/projects/${demo.id}/graph` });
+    expect(graph.statusCode).toBe(200);
+    expect(graph.json().storylines.length).toBe(4);
+    const post = await a.inject({ method: 'POST', url: `/api/demo/projects/${demo.id}/nodes`, payload: {} });
+    expect(post.statusCode).toBe(403);
+    const put = await a.inject({ method: 'PUT', url: '/api/demo/documents/x/content', payload: {} });
+    expect(put.statusCode).toBe(403);
+    // Même connecté, la démo n'est pas modifiable par les routes de l'app.
+    const c = await login();
+    expect((await c.call('PATCH', `/api/projects/${demo.id}`, { title: 'x' })).status).toBe(404);
+    // Un projet normal n'est pas visible par la démo.
+    const p = await newProject(c);
+    expect((await a.inject({ url: `/api/demo/projects/${p.id}/tree` })).statusCode).toBe(404);
+  });
+
+  it('a une preuve d’écriture valide pour ses chapitres', async () => {
+    const a = await getApp();
+    const demo = await ensureDemo(silent);
+    const tree = (await a.inject({ url: `/api/demo/projects/${demo.id}/tree` })).json();
+    const ch = tree.documents.find((d: { kind: string }) => d.kind === 'CHAPTER');
+    const v = (await a.inject({ url: `/api/demo/documents/${ch.id}/proof/verify` })).json();
+    expect(v.ok).toBe(true);
+  });
+});
+
+describe('chapitres protégés', () => {
+  let c: Client;
+  let chapterId: string;
+  let rev = 0;
+  let text = '';
+
+  const save = (ops: unknown[], content = docOf(text)) =>
+    c.call('PUT', `/api/documents/${chapterId}/content`, { content, rev, ops });
+
+  beforeAll(async () => {
+    c = await login();
+    const p = await newProject(c);
+    const d = (
+      await c.call('POST', `/api/projects/${p.id}/documents`, { title: 'Ch. 1', folderId: p.chapters })
+    ).body;
+    expect(d.kind).toBe('CHAPTER');
+    chapterId = d.id;
+  });
+
+  it('accepte une frappe humaine', async () => {
+    const typed = 'Le vent avait tourné dans la nuit.';
+    const ops = typingOps(text, typed);
+    text += typed;
+    const r = await save(ops);
+    expect(r.status).toBe(200);
+    rev = r.body.rev;
+  });
+
+  it('refuse un collage', async () => {
+    const pasted = 'Un long passage venu d’ailleurs, collé d’un seul coup dans le chapitre, sans frappe.';
+    const r = await c.call('PUT', `/api/documents/${chapterId}/content`, {
+      content: docOf(text + pasted),
+      rev,
+      ops: [{ t: Date.now(), at: text.length, del: 0, ins: pasted }],
+    });
+    expect(r.status).toBe(422);
+    expect(r.body.error).toBe('PASTE_REJECTED');
+  });
+
+  it('refuse un texte qui ne correspond pas au journal', async () => {
+    const r = await c.call('PUT', `/api/documents/${chapterId}/content`, {
+      content: docOf(`${text} et autre chose`),
+      rev,
+      ops: [],
+    });
+    expect(r.status).toBe(409);
+  });
+
+  it('refuse une frappe trop rapide', async () => {
+    const burst = 'x'.repeat(30).repeat(8);
+    const ops = [];
+    for (let i = 0; i < 8; i++)
+      ops.push({ t: Date.now(), at: text.length + i * 30, del: 0, ins: 'x'.repeat(30) });
+    const r = await c.call('PUT', `/api/documents/${chapterId}/content`, {
+      content: docOf(text + burst),
+      rev,
+      ops,
+    });
+    expect(r.status).toBe(422);
+    expect(r.body.error).toBe('TOO_FAST');
+  });
+
+  it('autorise le déplacement d’un passage déjà écrit', async () => {
+    const sentence = ' Au matin, les bateaux cognaient les uns contre les autres.';
+    // On attend un peu pour rester sous la vitesse maximale.
+    await prisma.document.update({
+      where: { id: chapterId },
+      data: { lastWriteAt: new Date(Date.now() - 60_000) },
+    });
+    let r = await save(typingOps(text, sentence), docOf(text + sentence));
+    text += sentence;
+    expect(r.status).toBe(200);
+    rev = r.body.rev;
+    // Couper la phrase, la recoller au début.
+    const cut = { t: Date.now(), at: text.length - sentence.length, del: sentence.length, ins: '' };
+    const paste = { t: Date.now() + 1, at: 0, del: 0, ins: sentence.trim() };
+    const moved = `${sentence.trim()}${text.slice(0, text.length - sentence.length)}`;
+    r = await c.call('PUT', `/api/documents/${chapterId}/content`, {
+      content: docOf(moved),
+      rev,
+      ops: [cut, paste],
+    });
+    expect(r.status).toBe(200);
+    rev = r.body.rev;
+    text = moved;
+  });
+
+  it('garde une preuve vérifiable, et détecte une falsification', async () => {
+    await c.call('POST', `/api/documents/${chapterId}/proof/flush`);
+    let v = (await c.call('GET', `/api/documents/${chapterId}/proof/verify`)).body;
+    expect(v.ok).toBe(true);
+    const proof = (await c.call('GET', `/api/documents/${chapterId}/proof`)).body;
+    expect(proof.stats.blockedInjections).toBeGreaterThan(0);
+    const snap = await prisma.writingSnapshot.findFirstOrThrow({
+      where: { documentId: chapterId },
+      orderBy: { seq: 'asc' },
+    });
+    await prisma.writingSnapshot.update({ where: { id: snap.id }, data: { plainText: 'falsifié' } });
+    v = (await c.call('GET', `/api/documents/${chapterId}/proof/verify`)).body;
+    expect(v.ok).toBe(false);
+  });
+
+  it('interdit de transformer une note en chapitre', async () => {
+    const p = await newProject(c);
+    const note = (
+      await c.call('POST', `/api/projects/${p.id}/documents`, { title: 'Note', folderId: p.research })
+    ).body;
+    expect(note.kind).toBe('NOTE');
+    const big = 'Un long texte collé librement dans une note de recherche, ce qui est autorisé.'.repeat(5);
+    const ok = await c.call('PUT', `/api/documents/${note.id}/content`, { content: docOf(big), rev: 0 });
+    expect(ok.status).toBe(200);
+    const move = await c.call('PATCH', `/api/documents/${note.id}`, { folderId: p.chapters });
+    expect(move.status).toBe(403);
+  });
+});
+
+describe('versions', () => {
+  it('restaure sans rien perdre', async () => {
+    const c = await login();
+    const p = await newProject(c);
+    const d = (await c.call('POST', `/api/projects/${p.id}/documents`, { title: 'N', folderId: p.research }))
+      .body;
+    let r = await c.call('PUT', `/api/documents/${d.id}/content`, { content: docOf('première'), rev: 0 });
+    const v1 = (await c.call('POST', `/api/documents/${d.id}/versions`, { label: 'Un' })).body;
+    r = await c.call('PUT', `/api/documents/${d.id}/content`, {
+      content: docOf('deuxième'),
+      rev: r.body.rev,
+    });
+    expect(r.status).toBe(200);
+    const restored = (await c.call('POST', `/api/documents/${d.id}/versions/${v1.id}/restore`)).body;
+    expect(restored.plainText).toBe('première');
+    const versions = (await c.call('GET', `/api/documents/${d.id}/versions`)).body;
+    const head = versions.find((v: { isHead: boolean }) => v.isHead);
+    expect(head.source).toBe('RESTORE');
+    expect(head.parentId).toBe(v1.id);
+    expect(versions.some((v: { plainText?: string; source: string }) => v.source === 'AUTO')).toBe(true);
+    const branch = (await c.call('POST', `/api/documents/${d.id}/versions/${v1.id}/branch`)).body;
+    expect(branch.title).toContain('variante');
+  });
+
+  it('refuse d’écraser une version plus récente', async () => {
+    const c = await login();
+    const p = await newProject(c);
+    const d = (await c.call('POST', `/api/projects/${p.id}/documents`, { title: 'N', folderId: p.research }))
+      .body;
+    await c.call('PUT', `/api/documents/${d.id}/content`, { content: docOf('a'), rev: 0 });
+    const r = await c.call('PUT', `/api/documents/${d.id}/content`, { content: docOf('b'), rev: 0 });
+    expect(r.status).toBe(409);
+  });
+});
+
+describe('graphe', () => {
+  it('crée lignes, scènes partagées et chapitre lié', async () => {
+    const c = await login();
+    const p = await newProject(c);
+    const a = (await c.call('POST', `/api/projects/${p.id}/storylines`, { name: 'A', color: '#2F6FDB' }))
+      .body;
+    const b = (await c.call('POST', `/api/projects/${p.id}/storylines`, { name: 'B', color: '#16A34A' }))
+      .body;
+    const node = (
+      await c.call('POST', `/api/projects/${p.id}/nodes`, {
+        title: 'Rencontre',
+        time: 2,
+        lanes: [
+          { storylineId: a.id, action: 'arrive' },
+          { storylineId: b.id, action: 'attend' },
+        ],
+      })
+    ).body;
+    expect(node.lanes).toHaveLength(2);
+    const ch = (await c.call('POST', `/api/nodes/${node.id}/chapter`)).body;
+    const doc = (await c.call('GET', `/api/documents/${ch.documentId}`)).body;
+    expect(doc.kind).toBe('CHAPTER');
+    expect(doc.storyNodeId).toBe(node.id);
+    const again = (await c.call('POST', `/api/nodes/${node.id}/chapter`)).body;
+    expect(again.documentId).toBe(ch.documentId);
+    const research = (await c.call('POST', `/api/nodes/${node.id}/research`)).body;
+    expect(research.folderId).toBeTruthy();
+  });
+});

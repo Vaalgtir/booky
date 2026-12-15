@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentType {
+  TEXT
+  DRAWING
+}
+
+enum DocumentKind {
+  CHAPTER
+  NOTE
+}
+
+enum FolderRole {
+  CHAPTERS
+  RESEARCH
+  CHARACTERS
+  NONE
+}
+
+enum VersionSource {
+  INITIAL
+  AUTO
+  MANUAL
+  RESTORE
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String    @default("")
+  passwordHash String
+  isDemo       Boolean   @default(false)
+  onboardedAt  DateTime?
+  prefs        Json      @default("{}")
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  projects     Project[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Project {
+  id          String       @id @default(cuid())
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  description String       @default("")
+  isDemo      Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  folders     Folder[]
+  documents   Document[]
+  storylines  Storyline[]
+  nodes       StoryNode[]
+
+  @@index([ownerId])
+}
+
+model Folder {
+  id        String     @id @default(cuid())
+  projectId String
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Folder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[]   @relation("FolderTree")
+  name      String
+  role      FolderRole @default(NONE)
+  position  Int        @default(0)
+  documents Document[]
+  createdAt DateTime   @default(now())
+
+  @@index([projectId])
+}
+
+model Document {
+  id              String            @id @default(cuid())
+  projectId       String
+  project         Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  folderId        String?
+  folder          Folder?           @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  title           String
+  type            DocumentType      @default(TEXT)
+  kind            DocumentKind      @default(NOTE)
+  content         Json
+  plainText       String            @default("")
+  wordCount       Int               @default(0)
+  rev             Int               @default(0)
+  position        Int               @default(0)
+  headVersionId   String?
+  /// Chapitres : date du dernier contenu accepté (contrôle de vitesse côté serveur).
+  lastWriteAt     DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  versions        DocumentVersion[]
+  events          WritingEvent[]
+  snapshots       WritingSnapshot[]
+  chapterOf       StoryNode?        @relation("NodeChapter")
+
+  @@index([projectId])
+  @@index([folderId])
+}
+
+model DocumentVersion {
+  id         String           @id @default(cuid())
+  documentId String
+  document   Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  parentId   String?
+  parent     DocumentVersion? @relation("VersionTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children   DocumentVersion[] @relation("VersionTree")
+  content    Json
+  plainText  String           @default("")
+  wordCount  Int              @default(0)
+  label      String?
+  source     VersionSource    @default(AUTO)
+  createdAt  DateTime         @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+/// Journal de frappe d'un chapitre (un lot toutes les ~2 s).
+model WritingEvent {
+  id           String   @id @default(cuid())
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  ts           DateTime @default(now())
+  kind         String   @default("TYPING")
+  ops          Json     @default("[]")
+  /// Textes supprimés par ce lot (pour autoriser le déplacement d'un paragraphe).
+  deleted      Json     @default("[]")
+  charsAdded   Int      @default(0)
+  charsRemoved Int      @default(0)
+  size         Int      @default(0)
+
+  @@index([documentId, ts])
+}
+
+/// Instantané minute par minute, chaîné par hash.
+model WritingSnapshot {
+  id           String   @id @default(cuid())
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  seq          Int
+  ts           DateTime @default(now())
+  plainText    String
+  diff         Json
+  charsAdded   Int      @default(0)
+  charsRemoved Int      @default(0)
+  activeMs     Int      @default(0)
+  prevHash     String
+  hash         String
+
+  @@unique([documentId, seq])
+}
+
+model Storyline {
+  id             String          @id @default(cuid())
+  projectId      String
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name           String
+  color          String
+  position       Int             @default(0)
+  characterDocId String?
+  lanes          StoryNodeLane[]
+}
+
+model StoryNode {
+  id               String          @id @default(cuid())
+  projectId        String
+  project          Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title            String
+  summary          String          @default("")
+  time             Float
+  timeLabel        String          @default("")
+  chapterDocId     String?         @unique
+  chapterDoc       Document?       @relation("NodeChapter", fields: [chapterDocId], references: [id], onDelete: SetNull)
+  researchFolderId String?
+  lanes            StoryNodeLane[]
+
+  @@index([projectId])
+}
+
+model StoryNodeLane {
+  nodeId      String
+  node        StoryNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  storylineId String
+  storyline   Storyline @relation(fields: [storylineId], references: [id], onDelete: Cascade)
+  action      String    @default("")
+
+  @@id([nodeId, storylineId])
+}
