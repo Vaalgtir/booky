@@ -1,5 +1,5 @@
 import { type GraphDTO, nowAt, type StorylineDTO, type StoryNodeDTO } from '@booky/shared';
-import { type PointerEvent as RPointerEvent, useMemo, useRef, useState } from 'react';
+import { type PointerEvent as RPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Booky } from '../../components/brand/Booky';
@@ -36,6 +36,18 @@ export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
     return graph.nodes.map((n) => (n.id === drag.id ? { ...n, time: n.time + drag.dx / zoom } : n));
   }, [graph.nodes, drag, zoom]);
   const L = useMemo(() => layoutGraph(graph.storylines, nodes, zoom, 600), [graph.storylines, nodes, zoom]);
+
+  // Une ligne ajoutée apparaît en bas du graphe : on la fait défiler jusqu'à l'écran.
+  const laneCount = useRef(graph.storylines.length);
+  useEffect(() => {
+    const n = graph.storylines.length;
+    if (n > laneCount.current) {
+      requestAnimationFrame(() =>
+        scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }),
+      );
+    }
+    laneCount.current = n;
+  }, [graph.storylines.length]);
   const t = cursor ?? (graph.nodes.length ? graph.nodes[Math.floor(graph.nodes.length / 2)].time : 0);
   const now = nowAt(graph.storylines, graph.nodes, t);
   const selectedNode = graph.nodes.find((n) => n.id === selected) ?? null;
@@ -70,7 +82,7 @@ export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
     }
     const time = Math.round((n.time + d.dx / zoom) * 4) / 4;
     try {
-      await api.patch(`/api/nodes/${n.id}`, { time });
+      await api.patch(`${space.apiBase}/nodes/${n.id}`, { time });
       await invalidate('graph', pid);
     } catch (e) {
       fail(e);
@@ -81,7 +93,7 @@ export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
     if (space.readOnly) return;
     const time = Math.round(L.tOf(svgX(clientX)) * 4) / 4;
     try {
-      const node = await api.post<StoryNodeDTO>(`/api/projects/${pid}/nodes`, {
+      const node = await api.post<StoryNodeDTO>(`${space.apiBase}/projects/${pid}/nodes`, {
         title: 'Nouvelle scène',
         time,
         lanes: [{ storylineId, action: '' }],
@@ -115,7 +127,7 @@ export function StoryGraph({ pid, graph, height, onOpenFolder }: Props) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4">
           <strong className="text-sm text-strong">Lignes de narration</strong>
-          {!space.readOnly && (
+          {!space.demo && (
             <Link
               to="/app/aide/lignes-et-curseur"
               aria-label="Comment marchent les lignes et le curseur ?"

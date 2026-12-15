@@ -55,7 +55,7 @@ export function ProjectView({ pid }: { pid: string }) {
   return (
     <main className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
       <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-line px-6">
-        {!space.readOnly && (
+        {!space.demo && (
           <Link to="/app" className="text-sm text-muted no-underline hover:text-ink">
             Projets /
           </Link>

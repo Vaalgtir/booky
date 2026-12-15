@@ -22,7 +22,7 @@ interface Options {
  * de frappe depuis le précédent ; le serveur le rejoue et le vérifie.
  */
 export function useSaver({ docId, initialRev, chapter, onReload, onSaved }: Options) {
-  const { readOnly } = useSpace();
+  const { readOnly, apiBase } = useSpace();
   const qc = useQueryClient();
   const rev = useRef(initialRev);
   const pending = useRef<{ content: unknown } | null>(null);
@@ -53,7 +53,10 @@ export function useSaver({ docId, initialRev, chapter, onReload, onSaved }: Opti
     setState('saving');
     inflight.current = (async () => {
       try {
-        const r = await api.put<{ rev: number; wordCount: number }>(`/api/documents/${docId}/content`, body);
+        const r = await api.put<{ rev: number; wordCount: number }>(
+          `${apiBase}/documents/${docId}/content`,
+          body,
+        );
         rev.current = r.rev;
         ops.current = ops.current.slice(sentOps);
         blocked.current = blocked.current?.slice(sentBlocked);
@@ -73,7 +76,7 @@ export function useSaver({ docId, initialRev, chapter, onReload, onSaved }: Opti
                   ? 'Ce texte n’a pas été tapé dans le chapitre : il n’a pas été gardé.'
                   : 'Le texte et le journal de frappe ne correspondent plus : rechargement.';
           toast.error(msg);
-          await qc.invalidateQueries({ queryKey: ['/api', 'doc', docId] });
+          await qc.invalidateQueries({ queryKey: [apiBase, 'doc', docId] });
           onReload();
         } else {
           pending.current = { content };
@@ -85,7 +88,7 @@ export function useSaver({ docId, initialRev, chapter, onReload, onSaved }: Opti
       }
     })();
     await inflight.current;
-  }, [docId, chapter, readOnly, qc, onReload, onSaved]);
+  }, [docId, chapter, readOnly, apiBase, qc, onReload, onSaved]);
 
   const schedule = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -127,10 +130,10 @@ export function useSaver({ docId, initialRev, chapter, onReload, onSaved }: Opti
       window.removeEventListener('beforeunload', before);
       if (timer.current) clearTimeout(timer.current);
       void flushRef.current().then(() => {
-        if (chapter && !readOnly) void api.post(`/api/documents/${docId}/proof/flush`).catch(() => {});
+        if (chapter && !readOnly) void api.post(`${apiBase}/documents/${docId}/proof/flush`).catch(() => {});
       });
     };
-  }, [chapter, docId, readOnly]);
+  }, [chapter, docId, readOnly, apiBase]);
 
   return { state, change, block, flush };
 }

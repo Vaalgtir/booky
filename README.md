@@ -14,7 +14,7 @@ docker compose up -d --build --wait
 
 Port déjà pris ? `BOOKY_PORT=8090 docker compose up -d --build --wait`.
 
-Compte créé au premier démarrage : `admin@booky.local` / `booky` (à changer via `ADMIN_EMAIL` et `ADMIN_PASSWORD`). La démo publique, en lecture seule, est sur `/demo`.
+Compte créé au premier démarrage : `admin@booky.local` / `booky` (à changer via `ADMIN_EMAIL` et `ADMIN_PASSWORD`). La démo publique est sur `/demo` : tout s'y modifie, mais rien n'est enregistré sur le serveur.
 
 ## Créer un compte
 

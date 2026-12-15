@@ -246,7 +246,7 @@ export function Landing() {
             </p>
             <Ctas />
             <p className="text-sm text-muted">
-              La démo s’ouvre sans compte, sur un projet d’exemple en lecture seule.
+              La démo s’ouvre sans compte, sur un projet d’exemple : modifiez tout, rien n’est enregistré.
             </p>
           </div>
           <HeroGraph />

@@ -1,15 +1,15 @@
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public details?: unknown,
-  ) {
-    super(message);
-  }
-}
+import { ApiError } from './apiError';
+
+export { ApiError };
+
+const DEMO_PREFIX = '/api/demo/';
 
 export async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  // Intercepteur de la démo : tout /api/demo/* est traité dans le navigateur, rien ne part au serveur.
+  if (url.startsWith(DEMO_PREFIX)) {
+    const { handleDemoRequest } = await import('../demo/backend');
+    return (await handleDemoRequest(method, url, body)) as T;
+  }
   const res = await fetch(url, {
     method,
     credentials: 'same-origin',

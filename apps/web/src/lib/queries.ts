@@ -14,8 +14,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './api';
 import { useSpace } from './space';
 
-export function useMe() {
+export function useMe(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['me'],
     queryFn: async () => {
       try {
@@ -29,8 +30,8 @@ export function useMe() {
   });
 }
 
-export function useProjects() {
-  return useQuery({ queryKey: ['projects'], queryFn: () => api.get<ProjectDTO[]>('/api/projects') });
+export function useProjects(enabled = true) {
+  return useQuery({ queryKey: ['projects'], queryFn: () => api.get<ProjectDTO[]>('/api/projects'), enabled });
 }
 
 export function useProject(pid: string | undefined) {

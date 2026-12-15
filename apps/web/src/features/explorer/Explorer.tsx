@@ -91,7 +91,7 @@ export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = fals
     const chapter = roleOf(folderId) === 'CHAPTERS';
     const title = chapter ? 'Nouveau chapitre' : type === 'DRAWING' ? 'Nouveau schéma' : 'Nouvelle note';
     try {
-      const d = await api.post<DocumentSummaryDTO>(`/api/projects/${pid}/documents`, {
+      const d = await api.post<DocumentSummaryDTO>(`${space.apiBase}/projects/${pid}/documents`, {
         title,
         type,
         folderId,
@@ -105,7 +105,7 @@ export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = fals
   const createFolder = async (parentId: string) => {
     setMenu(null);
     try {
-      const f = await api.post<FolderDTO>(`/api/projects/${pid}/folders`, {
+      const f = await api.post<FolderDTO>(`${space.apiBase}/projects/${pid}/folders`, {
         name: 'Nouveau dossier',
         parentId,
       });
@@ -120,8 +120,8 @@ export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = fals
     setRenaming(null);
     if (!name.trim() || name === before) return;
     try {
-      if (kind === 'doc') await api.patch(`/api/documents/${id}`, { title: name.trim() });
-      else await api.patch(`/api/folders/${id}`, { name: name.trim() });
+      if (kind === 'doc') await api.patch(`${space.apiBase}/documents/${id}`, { title: name.trim() });
+      else await api.patch(`${space.apiBase}/folders/${id}`, { name: name.trim() });
       await invalidate('tree', pid);
     } catch (e) {
       fail(e);
@@ -135,7 +135,7 @@ export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = fals
         : `Supprimer « ${name} » et tout son historique ?`;
     if (!confirm(msg)) return;
     try {
-      await api.del(kind === 'doc' ? `/api/documents/${id}` : `/api/folders/${id}`);
+      await api.del(kind === 'doc' ? `${space.apiBase}/documents/${id}` : `${space.apiBase}/folders/${id}`);
       await Promise.all([invalidate('tree', pid), invalidate('graph', pid)]);
     } catch (e) {
       fail(e);
@@ -149,8 +149,8 @@ export function Explorer({ pid, tree, focusFolderId, activeDocId, compact = fals
     dragItem.current = null;
     if (!item || item.id === folderId) return;
     try {
-      if (item.kind === 'doc') await api.patch(`/api/documents/${item.id}`, { folderId });
-      else await api.patch(`/api/folders/${item.id}`, { parentId: folderId });
+      if (item.kind === 'doc') await api.patch(`${space.apiBase}/documents/${item.id}`, { folderId });
+      else await api.patch(`${space.apiBase}/folders/${item.id}`, { parentId: folderId });
       setOpen((prev) => new Set(prev).add(folderId));
       await invalidate('tree', pid);
     } catch (err) {

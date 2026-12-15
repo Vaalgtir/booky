@@ -3,21 +3,16 @@ import { prisma } from '../db';
 import { forbidden, notFound } from './http';
 
 /**
- * Qui lit : un utilisateur connecté (ses propres projets) ou un visiteur de la démo
- * (uniquement le projet de démo, en lecture).
+ * Qui lit : un utilisateur connecté, sur ses propres projets. La démo publique ne passe pas
+ * par ici : le serveur la livre en un bloc et le navigateur la modifie localement.
  */
-export type Viewer = { mode: 'user'; userId: string } | { mode: 'demo' };
+export type Viewer = { mode: 'user'; userId: string };
 
 export async function projectFor(viewer: Viewer, projectId: string, write = false): Promise<Project> {
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project) throw notFound('Projet introuvable');
-  if (viewer.mode === 'demo') {
-    if (!project.isDemo) throw notFound('Projet introuvable');
-    if (write) throw forbidden('La démo est en lecture seule');
-    return project;
-  }
   if (project.ownerId !== viewer.userId) throw notFound('Projet introuvable');
-  if (write && project.isDemo) throw forbidden('La démo est en lecture seule');
+  if (write && project.isDemo) throw forbidden('Le projet de démo ne se modifie pas sur le serveur');
   return project;
 }
 

@@ -16,10 +16,7 @@ import { getProof, verifyProof } from '../lib/writing';
 
 type P<T> = FastifyRequest<{ Params: T }>;
 
-/**
- * Routes de lecture, communes à l'app (utilisateur connecté) et à la démo publique.
- * La démo n'enregistre que ces routes-là : elle n'a aucune route d'écriture.
- */
+/** Routes de lecture de l'app (utilisateur connecté). */
 export function registerReadRoutes(app: FastifyInstance, viewerOf: (req: FastifyRequest) => Viewer) {
   app.get('/projects/:pid', async (req: P<{ pid: string }>) => {
     const project = await projectFor(viewerOf(req), req.params.pid);

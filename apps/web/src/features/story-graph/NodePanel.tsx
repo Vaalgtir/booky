@@ -29,7 +29,7 @@ export function NodePanel({ pid, node, storylines, onClose, onOpenFolder }: Prop
   const save = async (patch: Partial<StoryNodeDTO>) => {
     if (ro) return;
     try {
-      await api.patch(`/api/nodes/${node.id}`, patch);
+      await api.patch(`${space.apiBase}/nodes/${node.id}`, patch);
       await invalidate('graph', pid);
       if (patch.title) await invalidate('tree', pid);
     } catch (e) {
@@ -54,7 +54,8 @@ export function NodePanel({ pid, node, storylines, onClose, onOpenFolder }: Prop
     try {
       let docId = node.chapterDocId;
       if (!docId) {
-        docId = (await api.post<{ documentId: string }>(`/api/nodes/${node.id}/chapter`)).documentId;
+        docId = (await api.post<{ documentId: string }>(`${space.apiBase}/nodes/${node.id}/chapter`))
+          .documentId;
         await Promise.all([invalidate('graph', pid), invalidate('tree', pid)]);
       }
       nav(space.docPath(pid, docId));
@@ -67,7 +68,8 @@ export function NodePanel({ pid, node, storylines, onClose, onOpenFolder }: Prop
     try {
       let folderId = node.researchFolderId;
       if (!folderId) {
-        folderId = (await api.post<{ folderId: string }>(`/api/nodes/${node.id}/research`)).folderId;
+        folderId = (await api.post<{ folderId: string }>(`${space.apiBase}/nodes/${node.id}/research`))
+          .folderId;
         await Promise.all([invalidate('graph', pid), invalidate('tree', pid)]);
       }
       onOpenFolder(folderId);
@@ -78,7 +80,7 @@ export function NodePanel({ pid, node, storylines, onClose, onOpenFolder }: Prop
 
   const remove = async () => {
     if (!confirm(`Supprimer la scène « ${node.title} » ? Son chapitre éventuel est conservé.`)) return;
-    await api.del(`/api/nodes/${node.id}`);
+    await api.del(`${space.apiBase}/nodes/${node.id}`);
     await invalidate('graph', pid);
     onClose();
   };

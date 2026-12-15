@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button, Modal, TextField } from '../../components/ui';
 import { ApiError, api } from '../../lib/api';
 import { useInvalidate } from '../../lib/queries';
+import { useSpace } from '../../lib/space';
 import { LANE_COLORS } from './layout';
 
 export function StorylineModal({
@@ -18,6 +19,7 @@ export function StorylineModal({
   onClose: () => void;
 }) {
   const invalidate = useInvalidate();
+  const { apiBase } = useSpace();
   const [color, setColor] = useState(storyline?.color ?? LANE_COLORS[index % LANE_COLORS.length]);
   const [busy, setBusy] = useState(false);
 
@@ -26,8 +28,8 @@ export function StorylineModal({
     const name = String(new FormData(e.currentTarget).get('name'));
     setBusy(true);
     try {
-      if (storyline) await api.patch(`/api/storylines/${storyline.id}`, { name, color });
-      else await api.post(`/api/projects/${pid}/storylines`, { name, color });
+      if (storyline) await api.patch(`${apiBase}/storylines/${storyline.id}`, { name, color });
+      else await api.post(`${apiBase}/projects/${pid}/storylines`, { name, color });
       await invalidate('graph', pid);
       onClose();
     } catch (err) {
@@ -45,7 +47,7 @@ export function StorylineModal({
       )
     )
       return;
-    await api.del(`/api/storylines/${storyline.id}`);
+    await api.del(`${apiBase}/storylines/${storyline.id}`);
     await invalidate('graph', pid);
     onClose();
   };

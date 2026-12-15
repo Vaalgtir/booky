@@ -1,64 +1,33 @@
 import { createHash } from 'node:crypto';
 import {
-  applyOp,
-  countWords,
+  activeMsOf,
+  buildProof,
   docToPlainText,
-  InvalidOpError,
+  genesisHash as genesisHashWith,
+  makeDiff,
   type ProofDTO,
+  type ProofSnapshotRecord,
   type ProofVerifyDTO,
+  replayChapterOps,
+  type SnapDiff,
+  snapshotHash as snapshotHashWith,
   type TextOp,
+  verifyProofChain,
   WRITING_RULES,
+  WritingRuleError,
 } from '@booky/shared';
-import type { Document, Prisma } from '@prisma/client';
-import { diffWordsWithSpace } from 'diff';
+import type { Document, Prisma, WritingSnapshot } from '@prisma/client';
 import { prisma } from '../db';
 import { HttpError } from './http';
 
-/** Diff compact d'un instantané : nombre = caractères gardés, ['+', texte], ['-', longueur]. */
-export type SnapDiff = (number | ['+', string] | ['-', number])[];
+export { applyDiff, makeDiff, type SnapDiff } from '@booky/shared';
 
-export function makeDiff(prev: string, next: string): SnapDiff {
-  const out: SnapDiff = [];
-  for (const part of diffWordsWithSpace(prev, next)) {
-    if (part.added) out.push(['+', part.value]);
-    else if (part.removed) out.push(['-', part.value.length]);
-    else out.push(part.value.length);
-  }
-  return out;
-}
-
-export function applyDiff(prev: string, diff: SnapDiff): string {
-  let i = 0;
-  let out = '';
-  for (const d of diff) {
-    if (typeof d === 'number') {
-      out += prev.slice(i, i + d);
-      i += d;
-    } else if (d[0] === '+') out += d[1];
-    else i += d[1];
-  }
-  return out;
-}
-
-export const genesisHash = (docId: string) => createHash('sha256').update(`booky:${docId}`).digest('hex');
-
-export function snapshotHash(prevHash: string, ts: Date, diff: SnapDiff) {
-  return createHash('sha256')
-    .update(`${prevHash}|${ts.toISOString()}|${JSON.stringify(diff)}`)
-    .digest('hex');
-}
+const sha256 = (input: string) => createHash('sha256').update(input).digest('hex');
+export const genesisHash = (docId: string) => genesisHashWith(sha256, docId);
+export const snapshotHash = (prevHash: string, ts: Date, diff: SnapDiff) =>
+  snapshotHashWith(sha256, prevHash, ts.toISOString(), diff);
 
 type Tx = Prisma.TransactionClient;
-
-/** Temps de frappe active : somme des écarts entre frappes inférieurs à 30 s. */
-function activeMsOf(times: number[]) {
-  let ms = 0;
-  for (let i = 1; i < times.length; i++) {
-    const gap = times[i] - times[i - 1];
-    if (gap > 0 && gap < 30_000) ms += gap;
-  }
-  return ms;
-}
 
 /** Sérialise les écritures de la chaîne d'un document jusqu'à la fin de la transaction. */
 export async function lockChain(tx: Tx, docId: string) {
@@ -111,24 +80,9 @@ export interface ChapterSaveInput {
   blocked: { t: number; kind: 'PASTE_BLOCKED' | 'INJECTION_BLOCKED'; size: number }[];
 }
 
-/**
- * Contrôle serveur d'une sauvegarde de chapitre. On ne fait pas confiance au navigateur :
- *  1. le journal rejoué sur le texte enregistré doit donner exactement le nouveau texte ;
- *  2. une insertion de plus de `maxFreeInsert` caractères n'est acceptée que si ce texte
- *     était déjà dans le chapitre (copier/couper-coller interne, annuler) ;
- *  3. le volume tapé doit rester compatible avec une vitesse de frappe humaine.
- * Renvoie le texte brut et les données d'événement à enregistrer.
- */
+/** Contrôle serveur d'une sauvegarde de chapitre (règles : `replayChapterOps`). */
 export async function checkChapterSave(doc: Document, input: ChapterSaveInput, now: Date) {
   const plainText = docToPlainText(input.content);
-  const ops = [...input.ops].sort((a, b) => a.t - b.t);
-
-  // Les horloges des navigateurs dérivent : on recale le lot sur l'heure du serveur.
-  if (ops.length) {
-    const offset = now.getTime() - ops[ops.length - 1].t;
-    if (Math.abs(offset) > 5_000) for (const op of ops) op.t += offset;
-  }
-
   const recent = await prisma.writingEvent.findMany({
     where: {
       documentId: doc.id,
@@ -136,141 +90,69 @@ export async function checkChapterSave(doc: Document, input: ChapterSaveInput, n
     },
     select: { deleted: true },
   });
-  const recentDeleted: string[] = recent.flatMap((e) => (e.deleted as string[]) ?? []);
-
-  let text = doc.plainText;
-  const deleted: string[] = [];
-  let typed = 0;
-  let added = 0;
-  let removed = 0;
-  for (const op of ops) {
-    if (op.ins.length > WRITING_RULES.maxFreeInsert) {
-      const known = text.includes(op.ins) || [...recentDeleted, ...deleted].some((d) => d.includes(op.ins));
-      if (!known) {
-        throw new HttpError(
-          422,
-          'PASTE_REJECTED',
-          'Ce texte n’a pas été tapé dans le chapitre : le collage est désactivé ici.',
-          { size: op.ins.length },
-        );
-      }
-    } else {
-      typed += op.ins.length;
-    }
-    try {
-      const r = applyOp(text, op);
-      text = r.text;
-      if (r.deleted) deleted.push(r.deleted);
-    } catch (e) {
-      if (e instanceof InvalidOpError) throw new HttpError(409, 'DESYNC', 'Journal de frappe incohérent');
-      throw e;
-    }
-    added += op.ins.length;
-    removed += op.del;
+  try {
+    const r = replayChapterOps({
+      text: doc.plainText,
+      plainText,
+      ops: input.ops,
+      recentDeleted: recent.flatMap((e) => (e.deleted as string[]) ?? []),
+      lastWriteAt: doc.lastWriteAt?.getTime() ?? null,
+      now: now.getTime(),
+    });
+    return { plainText, ...r };
+  } catch (e) {
+    if (e instanceof WritingRuleError) throw new HttpError(e.status, e.code, e.message, e.details);
+    throw e;
   }
-  if (text !== plainText) {
-    throw new HttpError(409, 'DESYNC', 'Le texte ne correspond pas au journal de frappe');
-  }
-
-  const elapsedMs = doc.lastWriteAt ? Math.min(now.getTime() - doc.lastWriteAt.getTime(), 60_000) : 60_000;
-  const allowed = (WRITING_RULES.maxCharsPerSecond * elapsedMs) / 1000 + WRITING_RULES.burstAllowance;
-  if (typed > allowed) {
-    throw new HttpError(422, 'TOO_FAST', 'Vitesse de frappe impossible pour un humain', { typed, allowed });
-  }
-
-  return { plainText, ops, deleted, added, removed, wordCount: countWords(plainText) };
 }
 
 export async function recordRejected(docId: string, kind: 'INJECTION_BLOCKED', size: number) {
   await prisma.writingEvent.create({ data: { documentId: docId, kind, size } });
 }
 
+export const toSnapshotRecord = (s: WritingSnapshot): ProofSnapshotRecord => ({
+  seq: s.seq,
+  ts: s.ts.toISOString(),
+  plainText: s.plainText,
+  diff: s.diff as unknown as SnapDiff,
+  charsAdded: s.charsAdded,
+  charsRemoved: s.charsRemoved,
+  activeMs: s.activeMs,
+  prevHash: s.prevHash,
+  hash: s.hash,
+});
+
 export async function getProof(doc: Document): Promise<ProofDTO> {
   const [events, snapshots] = await Promise.all([
     prisma.writingEvent.findMany({ where: { documentId: doc.id }, orderBy: [{ ts: 'asc' }, { id: 'asc' }] }),
     prisma.writingSnapshot.findMany({ where: { documentId: doc.id }, orderBy: { seq: 'asc' } }),
   ]);
-  const evs = events.map((e) => ({
-    t: e.ts.getTime(),
-    kind: e.kind,
-    ops: (e.ops as unknown as TextOp[]) ?? [],
-    size: e.size,
-  }));
-  const typing = evs.filter((e) => e.kind === 'TYPING');
-  const times = typing.flatMap((e) => e.ops.map((o) => o.t)).sort((a, b) => a - b);
-  let sessions = times.length ? 1 : 0;
-  for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] > 30 * 60_000) sessions++;
-  const perMinute = new Map<number, number>();
-  for (const e of typing)
-    for (const o of e.ops) {
-      const m = Math.floor(o.t / 60_000) * 60_000;
-      perMinute.set(m, (perMinute.get(m) ?? 0) + o.ins.length);
-    }
-  return {
-    documentId: doc.id,
-    title: doc.title,
-    baseText: '',
-    events: evs.filter((e) => e.ops.length > 0 || e.kind !== 'TYPING'),
-    snapshots: snapshots.map((s) => ({
-      seq: s.seq,
-      ts: s.ts.toISOString(),
-      charsAdded: s.charsAdded,
-      charsRemoved: s.charsRemoved,
-      activeMs: s.activeMs,
-      hash: s.hash,
+  return buildProof(
+    doc,
+    events.map((e) => ({
+      t: e.ts.getTime(),
+      kind: e.kind,
+      ops: (e.ops as unknown as TextOp[]) ?? [],
+      size: e.size,
     })),
-    stats: {
-      activeMs: activeMsOf(times),
-      sessions,
-      snapshots: snapshots.length,
-      blockedPastes: evs.filter((e) => e.kind === 'PASTE_BLOCKED').length,
-      blockedInjections: evs.filter((e) => e.kind === 'INJECTION_BLOCKED').length,
-      charsTyped: typing.reduce((s, e) => s + e.ops.reduce((a, o) => a + o.ins.length, 0), 0),
-      words: doc.wordCount,
-      firstAt: times.length ? new Date(times[0]).toISOString() : null,
-      lastAt: times.length ? new Date(times[times.length - 1]).toISOString() : null,
-      perMinute: [...perMinute.entries()]
-        .sort((a, b) => a[0] - b[0])
-        .map(([m, chars]) => ({ minute: new Date(m).toISOString(), chars })),
-    },
-    chainHead: snapshots.length ? snapshots[snapshots.length - 1].hash : null,
-  };
+    snapshots.map(toSnapshotRecord),
+  );
 }
 
 /** Recalcule la chaîne d'instantanés et rejoue tout le journal. */
 export async function verifyProof(doc: Document): Promise<ProofVerifyDTO> {
-  const problems: string[] = [];
-  const snapshots = await prisma.writingSnapshot.findMany({
-    where: { documentId: doc.id },
-    orderBy: { seq: 'asc' },
-  });
-  let prevHash = genesisHash(doc.id);
-  let prevText = '';
-  for (const s of snapshots) {
-    const diff = s.diff as unknown as SnapDiff;
-    if (s.prevHash !== prevHash) problems.push(`Instantané ${s.seq} : maillon précédent modifié`);
-    if (snapshotHash(prevHash, s.ts, diff) !== s.hash)
-      problems.push(`Instantané ${s.seq} : empreinte invalide`);
-    if (applyDiff(prevText, diff) !== s.plainText) problems.push(`Instantané ${s.seq} : contenu modifié`);
-    prevHash = s.hash;
-    prevText = s.plainText;
-  }
-  const events = await prisma.writingEvent.findMany({
-    where: { documentId: doc.id },
-    orderBy: [{ ts: 'asc' }, { id: 'asc' }],
-    select: { ops: true },
-  });
-  let text = '';
-  try {
-    for (const e of events) for (const op of e.ops as unknown as TextOp[]) text = applyOp(text, op).text;
-    if (text !== doc.plainText) problems.push('Le journal de frappe ne redonne pas le texte actuel');
-  } catch {
-    problems.push('Journal de frappe illisible');
-  }
-  return {
-    ok: problems.length === 0,
-    checkedSnapshots: snapshots.length,
-    problems,
-    chainHead: snapshots.at(-1)?.hash ?? null,
-  };
+  const [snapshots, events] = await Promise.all([
+    prisma.writingSnapshot.findMany({ where: { documentId: doc.id }, orderBy: { seq: 'asc' } }),
+    prisma.writingEvent.findMany({
+      where: { documentId: doc.id },
+      orderBy: [{ ts: 'asc' }, { id: 'asc' }],
+      select: { ops: true },
+    }),
+  ]);
+  return verifyProofChain(
+    sha256,
+    doc,
+    events.map((e) => ({ ops: (e.ops as unknown as TextOp[]) ?? [] })),
+    snapshots.map(toSnapshotRecord),
+  );
 }

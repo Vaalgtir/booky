@@ -19,7 +19,7 @@ export async function ensureAdmin(log: FastifyBaseLogger) {
 
 export const DEMO_EMAIL = 'demo@booky.invalid';
 
-/** Crée le projet de démo (lecture seule) s'il n'existe pas. */
+/** Crée le projet de démo (livré tel quel par /api/demo/snapshot) s'il n'existe pas. */
 export async function ensureDemo(log: FastifyBaseLogger) {
   const existing = await prisma.project.findFirst({ where: { isDemo: true } });
   if (existing) return existing;

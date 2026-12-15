@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../db';
+import { verifyProof } from '../lib/writing';
 import { ensureDemo } from '../seed/bootstrap';
 import { type Client, docOf, getApp, login, newProject, typingOps } from './helpers';
 
@@ -34,31 +35,36 @@ describe('authentification et accès', () => {
 });
 
 describe('démo publique', () => {
-  it('se lit sans compte et refuse toute écriture', async () => {
+  it('livre le projet d’exemple sans compte et refuse toute écriture', async () => {
     const a = await getApp();
-    const demo = await ensureDemo(silent);
-    const graph = await a.inject({ url: `/api/demo/projects/${demo.id}/graph` });
-    expect(graph.statusCode).toBe(200);
-    expect(graph.json().storylines.length).toBe(4);
-    const post = await a.inject({ method: 'POST', url: `/api/demo/projects/${demo.id}/nodes`, payload: {} });
+    await ensureDemo(silent);
+    const res = await a.inject({ url: '/api/demo/snapshot' });
+    expect(res.statusCode).toBe(200);
+    const snap = res.json();
+    expect(snap.storylines.length).toBe(4);
+    expect(snap.documents.some((d: { kind: string }) => d.kind === 'CHAPTER')).toBe(true);
+    expect(snap.events.length).toBeGreaterThan(0);
+    expect(snap.snapshots.length).toBeGreaterThan(0);
+    // Rien ne s'écrit côté serveur pour la démo.
+    const post = await a.inject({
+      method: 'POST',
+      url: `/api/demo/projects/${snap.project.id}/nodes`,
+      payload: {},
+    });
     expect(post.statusCode).toBe(403);
     const put = await a.inject({ method: 'PUT', url: '/api/demo/documents/x/content', payload: {} });
     expect(put.statusCode).toBe(403);
     // Même connecté, la démo n'est pas modifiable par les routes de l'app.
     const c = await login();
-    expect((await c.call('PATCH', `/api/projects/${demo.id}`, { title: 'x' })).status).toBe(404);
-    // Un projet normal n'est pas visible par la démo.
-    const p = await newProject(c);
-    expect((await a.inject({ url: `/api/demo/projects/${p.id}/tree` })).statusCode).toBe(404);
+    expect((await c.call('PATCH', `/api/projects/${snap.project.id}`, { title: 'x' })).status).toBe(404);
   });
 
   it('a une preuve d’écriture valide pour ses chapitres', async () => {
     const a = await getApp();
     const demo = await ensureDemo(silent);
-    const tree = (await a.inject({ url: `/api/demo/projects/${demo.id}/tree` })).json();
-    const ch = tree.documents.find((d: { kind: string }) => d.kind === 'CHAPTER');
-    const v = (await a.inject({ url: `/api/demo/documents/${ch.id}/proof/verify` })).json();
-    expect(v.ok).toBe(true);
+    const ch = await prisma.document.findFirstOrThrow({ where: { projectId: demo.id, kind: 'CHAPTER' } });
+    expect((await verifyProof(ch)).ok).toBe(true);
+    expect(a).toBeTruthy();
   });
 });
 

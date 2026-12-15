@@ -143,3 +143,58 @@ export interface ProofVerifyDTO {
   problems: string[];
   chainHead: string | null;
 }
+
+/* ---------- Démo : projet d'exemple livré en un bloc, puis modifié dans le navigateur ---------- */
+
+export interface DemoDocument extends Omit<DocumentDTO, 'projectId' | 'storyNodeId'> {
+  headVersionId: string | null;
+  lastWriteAt: string | null;
+  createdAt: string;
+}
+
+export interface DemoVersion {
+  id: string;
+  documentId: string;
+  parentId: string | null;
+  label: string | null;
+  source: VersionSource;
+  content: unknown;
+  plainText: string;
+  wordCount: number;
+  createdAt: string;
+}
+
+export interface DemoEvent {
+  documentId: string;
+  t: number;
+  kind: string;
+  ops: { t: number; at: number; del: number; ins: string }[];
+  deleted: string[];
+  charsAdded: number;
+  charsRemoved: number;
+  size: number;
+}
+
+export interface DemoSnapshotRecord {
+  documentId: string;
+  seq: number;
+  ts: string;
+  plainText: string;
+  diff: (number | ['+', string] | ['-', number])[];
+  charsAdded: number;
+  charsRemoved: number;
+  activeMs: number;
+  prevHash: string;
+  hash: string;
+}
+
+export interface DemoSnapshot {
+  project: ProjectDTO;
+  folders: FolderDTO[];
+  documents: DemoDocument[];
+  versions: DemoVersion[];
+  storylines: StorylineDTO[];
+  nodes: StoryNodeDTO[];
+  events: DemoEvent[];
+  snapshots: DemoSnapshotRecord[];
+}

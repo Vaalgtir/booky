@@ -71,7 +71,7 @@ export function HistoryPanel({
     act(async () => {
       const label = prompt('Nom de la version (facultatif) :', '') ?? null;
       if (label === null) return;
-      await api.post(`/api/documents/${doc.id}/versions`, { label });
+      await api.post(`${space.apiBase}/documents/${doc.id}/versions`, { label });
       await invalidate('versions', doc.id);
       toast.success('Version enregistrée');
     });
@@ -79,7 +79,7 @@ export function HistoryPanel({
   const restore = (v: VersionDTO) =>
     act(async () => {
       if (!confirm('Restaurer cette version ? L’état actuel est gardé dans l’historique.')) return;
-      await api.post(`/api/documents/${doc.id}/versions/${v.id}/restore`);
+      await api.post(`${space.apiBase}/documents/${doc.id}/versions/${v.id}/restore`);
       await Promise.all([invalidate('versions', doc.id), invalidate('proof', doc.id)]);
       onSelect(null);
       onRestored();
@@ -88,7 +88,9 @@ export function HistoryPanel({
 
   const branch = (v: VersionDTO) =>
     act(async () => {
-      const d = await api.post<{ id: string }>(`/api/documents/${doc.id}/versions/${v.id}/branch`);
+      const d = await api.post<{ id: string }>(
+        `${space.apiBase}/documents/${doc.id}/versions/${v.id}/branch`,
+      );
       await invalidate('tree', doc.projectId);
       toast.success('Nouvelle variante créée à partir de cette version');
       nav(space.docPath(doc.projectId, d.id));

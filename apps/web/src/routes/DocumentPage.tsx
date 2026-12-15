@@ -53,7 +53,7 @@ export default function DocumentPage() {
 
 function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => void }) {
   const space = useSpace();
-  const me = useMe();
+  const me = useMe(!space.demo);
   const invalidate = useInvalidate();
   const tree = useTree(doc.projectId);
   const graph = useGraph(doc.projectId);
@@ -125,7 +125,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
   const saveTitle = async () => {
     if (space.readOnly || !title.trim() || title === doc.title) return;
     try {
-      await api.patch(`/api/documents/${doc.id}`, { title: title.trim() });
+      await api.patch(`${space.apiBase}/documents/${doc.id}`, { title: title.trim() });
       await invalidate('tree', doc.projectId);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Renommage impossible');
@@ -135,7 +135,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
   const commitNotesW = (w: number) => {
     setNotesW(w);
     localStorage.setItem('booky-notes-w', String(w));
-    if (!space.readOnly) void api.patch('/api/me/prefs', { notesPanelWidth: w }).catch(() => {});
+    if (!space.readOnly) void api.patch(`${space.apiBase}/me/prefs`, { notesPanelWidth: w }).catch(() => {});
   };
 
   const node = graph.data?.nodes.find((n) => n.id === doc.storyNodeId) ?? null;
@@ -152,7 +152,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
             className="flex items-center gap-2 px-2 pb-2 text-sm font-semibold text-strong no-underline"
           >
             <Booky mood="mini" size={26} />
-            <span className="truncate">{space.readOnly ? 'Le Phare d’Ys' : 'Projet'}</span>
+            <span className="truncate">{space.demo ? 'Le Phare d’Ys' : 'Projet'}</span>
           </Link>
           <Link
             to={space.projectPath(doc.projectId)}
@@ -167,7 +167,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
       )}
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        {space.readOnly && !focus && <DemoBanner />}
+        {space.demo && !focus && <DemoBanner />}
         {!focus && (
           <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-line px-4 md:px-6">
             <Link
