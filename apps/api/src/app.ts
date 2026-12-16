@@ -4,6 +4,7 @@ import Fastify, { type FastifyReply } from 'fastify';
 import { prisma } from './db';
 import { env } from './env';
 import { sendError } from './lib/http';
+import { trustedHops } from './lib/proxy';
 import { authPlugin, requireUser } from './plugins/auth';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
@@ -15,7 +16,7 @@ export async function buildApp() {
   const app = Fastify({
     logger: env.isTest ? false : { level: 'info' },
     // Nombre de proxys de confiance (en production : Cloudflare → Traefik → nginx → api, soit 3).
-    trustProxy: (env.trustProxy || false) as unknown as boolean,
+    trustProxy: trustedHops(env.trustProxy),
     bodyLimit: 10 * 1024 * 1024,
   });
   app.setErrorHandler((err, _req, reply) => sendError(reply as unknown as FastifyReply, err));

@@ -1,16 +1,16 @@
 # Graph Report - Booky  (2026-12-16)
 
 ## Corpus Check
-- 107 files · ~120,999 words
+- 109 files · ~121,233 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 768 nodes · 1511 edges · 46 communities (44 shown, 2 thin omitted)
+- 772 nodes · 1519 edges · 42 communities (40 shown, 2 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 27 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fceb5b73`
+- Built from commit: `3cce5e66`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -48,12 +48,8 @@
 - [[_COMMUNITY_Community 35|Community 35]]
 - [[_COMMUNITY_Community 36|Community 36]]
 - [[_COMMUNITY_Community 37|Community 37]]
-- [[_COMMUNITY_Community 38|Community 38]]
 - [[_COMMUNITY_Community 39|Community 39]]
 - [[_COMMUNITY_Community 40|Community 40]]
-- [[_COMMUNITY_Community 41|Community 41]]
-- [[_COMMUNITY_Community 42|Community 42]]
-- [[_COMMUNITY_Community 43|Community 43]]
 - [[_COMMUNITY_Community 44|Community 44]]
 - [[_COMMUNITY_Community 45|Community 45]]
 
@@ -84,27 +80,27 @@
 ## Import Cycles
 - None detected.
 
-## Communities (46 total, 2 thin omitted)
+## Communities (42 total, 2 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.21
-Nodes (22): Explorer(), HistoryPanel(), useProjectCtx(), useComments(), useGraph(), useInvalidate(), useProject(), useProof() (+14 more)
+Cohesion: 0.28
+Nodes (7): PanelNote(), DiffView(), useDocument(), DocumentPage(), DrawingEditor, IconFocus(), Kbd()
 
 ### Community 1 - "Community 1"
-Cohesion: 0.13
-Nodes (32): documentFor(), folderFor(), projectFor(), Viewer, badRequest(), forbidden(), notFound(), parse() (+24 more)
+Cohesion: 0.17
+Nodes (26): documentFor(), folderFor(), projectFor(), Viewer, badRequest(), forbidden(), notFound(), parse() (+18 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.14
-Nodes (18): HttpError, sendError(), authPlugin, createSession(), destroySession(), FastifyRequest, hashToken(), requireSuperAdmin() (+10 more)
+Cohesion: 0.11
+Nodes (22): HttpError, restoreVersion(), Tx, createSession(), destroySession(), FastifyRequest, generatePassword(), hashToken() (+14 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (53): Booky(), BookyMood, Props, Props, SOURCE, api, ApiError, Window (+45 more)
+Cohesion: 0.05
+Nodes (77): Booky(), BookyMood, Props, Explorer(), HistoryPanel(), Props, SOURCE, api (+69 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.25
-Nodes (7): Booky m’a dit « Écriture trop rapide pour être humaine », Comment avoir un compte pour un ami ?, Mes textes sont-ils enregistrés si je ferme l’onglet ?, Pourquoi je ne peux pas coller de texte dans un chapitre ?, Puis-je écrire sur mon téléphone ?, Que se passe-t-il si je restaure une ancienne version ?, Questions fréquentes
+Cohesion: 0.18
+Nodes (10): Commands, commentAnchors(), CommentMark, FONTS, HIGHLIGHTS, SIZES, Uppercase, Props (+2 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.05
@@ -119,8 +115,8 @@ Cohesion: 0.07
 Nodes (27): dependencies, bcryptjs, @booky/shared, fastify, @fastify/cookie, fastify-plugin, @fastify/rate-limit, prisma (+19 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.09
-Nodes (17): DragItem, Props, nf(), IconBooks(), IconChevron(), IconDoc(), IconFocus(), IconFolder() (+9 more)
+Cohesion: 0.13
+Nodes (13): DragItem, Props, IconBooks(), IconChevron(), IconDoc(), IconFolder(), IconHistory(), IconLock() (+5 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.07
@@ -159,20 +155,20 @@ Cohesion: 0.25
 Nodes (7): Booky, Configuration, Créer un compte, Développement, Lancer Booky, Organisation, Production
 
 ### Community 24 - "Community 24"
-Cohesion: 0.11
-Nodes (22): CommentCard(), CommentDraft, CommentsPanel(), Props, when(), NotesPanel(), PanelNote(), PanelNoteEditor() (+14 more)
+Cohesion: 0.20
+Nodes (13): NotesPanel(), PanelNoteEditor(), Props, ResizeHandle(), Btn(), Item(), TextEditor(), Toolbar() (+5 more)
 
 ### Community 25 - "Community 25"
 Cohesion: 0.07
 Nodes (38): assertFolder(), assertProject(), badRequest(), checkLanes(), clone(), commentOf(), createSnapshot(), createVersion() (+30 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.24
-Nodes (11): CHAPTERS, CHARACTERS, LaneKey, NODES, RESEARCH, SeedNode, STORYLINES, drawingOfPort() (+3 more)
+Cohesion: 0.21
+Nodes (14): createVersion(), maybeAutoVersion(), CHAPTERS, CHARACTERS, LaneKey, NODES, RESEARCH, SeedNode (+6 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.10
-Nodes (21): BlockedKind, ChapterGuard, GuardOptions, key, Commands, commentAnchors(), CommentMark, FONTS (+13 more)
+Cohesion: 0.19
+Nodes (10): BlockedKind, ChapterGuard, GuardOptions, key, SelectionMenu(), Props, SaveLabel(), useWordCount() (+2 more)
 
 ### Community 28 - "Community 28"
 Cohesion: 0.33
@@ -183,12 +179,12 @@ Cohesion: 0.10
 Nodes (28): DrawingContent, DrawingEditor(), apply(), listeners, setThemePref(), ThemePref, useTheme(), ThemeToggle() (+20 more)
 
 ### Community 30 - "Community 30"
-Cohesion: 0.23
-Nodes (14): hashPassword(), ensureAdmin(), ensureDemo(), buildApp(), Db, prisma, env, silent (+6 more)
+Cohesion: 0.26
+Nodes (12): hashPassword(), ensureAdmin(), ensureDemo(), buildApp(), env, silent, Client, docOf() (+4 more)
 
 ### Community 31 - "Community 31"
-Cohesion: 0.26
-Nodes (10): ChapterSaveInput, createSnapshot(), genesisHash(), lockChain(), maybeSnapshot(), recordRejected(), snapshotHash(), Tx (+2 more)
+Cohesion: 0.23
+Nodes (11): ChapterSaveInput, createSnapshot(), genesisHash(), lockChain(), maybeSnapshot(), recordRejected(), snapshotHash(), toSnapshotRecord() (+3 more)
 
 ### Community 32 - "Community 32"
 Cohesion: 0.17
@@ -203,40 +199,24 @@ Cohesion: 0.27
 Nodes (10): checkChapterSave(), doc(), collect(), countWords(), docToPlainText(), isTextblock(), plainTextToDoc(), PMNode (+2 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.29
-Nodes (6): Commenter un passage, Le mode focus, Le panneau de notes, Mettre en forme une sélection, Pas de collage dans un chapitre, Écrire un chapitre
+Cohesion: 0.22
+Nodes (7): CommentCard(), CommentDraft, CommentsPanel(), Props, when(), IconCheck(), IconDots()
 
 ### Community 36 - "Community 36"
-Cohesion: 0.33
-Nodes (5): generatePassword(), args, [email, name = '', given], normalized, superAdmin
+Cohesion: 0.47
+Nodes (4): GraphLayout, LANE_COLORS, layoutGraph(), sharedNodeY()
 
 ### Community 37 - "Community 37"
-Cohesion: 0.20
-Nodes (12): DiffView(), Certificate(), dur(), ProofPanel(), Replay, ReplayText(), SPEEDS, useReplay() (+4 more)
-
-### Community 38 - "Community 38"
-Cohesion: 0.24
-Nodes (7): ProjectContext, ProjectCtx, DemoBanner(), ProjectLayout(), IconBack(), IconHome(), IconLogout()
+Cohesion: 0.27
+Nodes (9): Certificate(), dur(), ProofPanel(), Replay, ReplayText(), SPEEDS, useReplay(), when() (+1 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.40
-Nodes (4): Créer et ranger, Dossiers, notes et schémas, Notes et schémas, Rechercher
+Cohesion: 0.04
+Nodes (37): Créer et ranger, Dossiers, notes et schémas, Notes et schémas, Rechercher, Commenter un passage, Le mode focus, Le panneau de notes, Mettre en forme une sélection (+29 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.40
-Nodes (4): Construire le graphe, De la scène au chapitre, Le curseur, Lignes de narration et curseur
-
-### Community 41 - "Community 41"
-Cohesion: 0.40
-Nodes (4): Ce que fait Booky, Ce que la preuve ne dit pas, La preuve d’écriture, La relecture
-
-### Community 42 - "Community 42"
-Cohesion: 0.40
-Nodes (4): Dans le graphe, Dans un chapitre ou une note, Partout dans un projet, Raccourcis clavier
-
-### Community 43 - "Community 43"
-Cohesion: 0.40
-Nodes (4): Comparer, Quand une version est créée, Restaurer ou repartir d’une version, Versions : comparer, restaurer
+Cohesion: 0.29
+Nodes (7): sendError(), ipSeen(), trustedHops(), authPlugin, demoRoutes(), registerReadRoutes(), writeRoutes()
 
 ### Community 44 - "Community 44"
 Cohesion: 0.22
@@ -250,17 +230,17 @@ Nodes (8): Architecture, Comptes, Déploiement de Booky, Héberger son propre Bo
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `docToPlainText()` connect `Community 34` to `Community 24`, `Community 0`, `Community 32`?**
-  _High betweenness centrality (0.146) - this node is a cross-community bridge._
-- **Why does `DocumentScreen()` connect `Community 0` to `Community 34`, `Community 3`, `Community 37`, `Community 24`, `Community 27`?**
-  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+- **Why does `docToPlainText()` connect `Community 34` to `Community 24`, `Community 32`, `Community 3`?**
+  _High betweenness centrality (0.148) - this node is a cross-community bridge._
+- **Why does `DocumentScreen()` connect `Community 3` to `Community 0`, `Community 34`, `Community 37`, `Community 24`, `Community 27`?**
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Why does `checkChapterSave()` connect `Community 34` to `Community 1`, `Community 31`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+  _High betweenness centrality (0.082) - this node is a cross-community bridge._
 - **What connects `name`, `version`, `private` to the rest of the system?**
   _288 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.13205128205128205 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.13666666666666666 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.10752688172043011 - nodes in this community are weakly interconnected._
 - **Should `Community 3` be split into smaller, more focused modules?**
-  _Cohesion score 0.05663474692202462 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05070259307547443 - nodes in this community are weakly interconnected._
+- **Should `Community 5` be split into smaller, more focused modules?**
+  _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
