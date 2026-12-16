@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { plainTextToDoc, type TextOp } from '@booky/shared';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app';
@@ -14,17 +15,22 @@ export async function getApp() {
 }
 
 let n = 0;
-export async function login() {
+export async function login({ superAdmin = false } = {}) {
   const a = await getApp();
   const email = `u${Date.now()}${n++}@test.fr`;
-  await prisma.user.create({ data: { email, passwordHash: await hashPassword('secret') } });
-  const res = await a.inject({
-    method: 'POST',
-    url: '/api/auth/login',
-    payload: { email, password: 'secret' },
+  const user = await prisma.user.create({
+    data: { email, isSuperAdmin: superAdmin, passwordHash: await hashPassword('secret') },
   });
-  const cookie = res.cookies.find((c) => c.name === 'booky_session')!;
-  const headers = { cookie: `booky_session=${cookie.value}` };
+  // Session ouverte directement en base : la route de connexion est limitée à 10 essais par minute.
+  const token = randomBytes(32).toString('base64url');
+  await prisma.session.create({
+    data: {
+      userId: user.id,
+      tokenHash: createHash('sha256').update(token).digest('hex'),
+      expiresAt: new Date(Date.now() + 86_400_000),
+    },
+  });
+  const headers = { cookie: `booky_session=${token}` };
   const call = async (method: string, url: string, payload?: unknown) => {
     const r = await a.inject({ method: method as 'GET', url, payload: payload as object, headers });
     return { status: r.statusCode, body: r.body ? r.json() : null };

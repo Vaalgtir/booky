@@ -34,6 +34,45 @@ describe('authentification et accès', () => {
   });
 });
 
+describe('comptes gérés par un super admin', () => {
+  it('réserve la gestion des comptes aux super admins', async () => {
+    const a = await getApp();
+    expect((await a.inject({ url: '/api/admin/users' })).statusCode).toBe(401);
+    const user = await login();
+    expect((await user.call('GET', '/api/admin/users')).status).toBe(403);
+    expect((await user.call('POST', '/api/admin/users', { email: 'z@test.fr' })).status).toBe(403);
+    expect((await user.call('GET', '/api/auth/me')).body.isSuperAdmin).toBe(false);
+  });
+
+  it('crée un compte qui peut se connecter, puis réinitialise son mot de passe', async () => {
+    const a = await getApp();
+    const admin = await login({ superAdmin: true });
+    expect((await admin.call('GET', '/api/auth/me')).body.isSuperAdmin).toBe(true);
+    const email = `nouveau${Date.now()}@test.fr`;
+    const created = await admin.call('POST', '/api/admin/users', {
+      email: email.toUpperCase(),
+      name: 'Nouveau',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.user).toMatchObject({ email, name: 'Nouveau', isSuperAdmin: false, projects: 0 });
+    expect(created.body.password.length).toBeGreaterThanOrEqual(12);
+    expect((await admin.call('POST', '/api/admin/users', { email })).status).toBe(409);
+
+    const signIn = (password: string) =>
+      a.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password } });
+    expect((await signIn(created.body.password)).statusCode).toBe(200);
+
+    const reset = await admin.call('POST', `/api/admin/users/${created.body.user.id}/password`);
+    expect(reset.status).toBe(200);
+    expect((await signIn(created.body.password)).statusCode).toBe(401);
+    expect((await signIn(reset.body.password)).statusCode).toBe(200);
+
+    const list = (await admin.call('GET', '/api/admin/users')).body as { email: string }[];
+    expect(list.some((u) => u.email === email)).toBe(true);
+    expect(list.some((u) => u.email === 'demo@booky.invalid')).toBe(false);
+  });
+});
+
 describe('démo publique', () => {
   it('livre le projet d’exemple sans compte et refuse toute écriture', async () => {
     const a = await getApp();

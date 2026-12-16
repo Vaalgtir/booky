@@ -5,14 +5,19 @@ import { env } from '../env';
 import { hashPassword } from '../plugins/auth';
 import { seedStory } from './story';
 
-/** Crée le compte admin décrit par ADMIN_EMAIL / ADMIN_PASSWORD s'il n'existe pas. */
+/** Crée le compte super admin décrit par ADMIN_EMAIL / ADMIN_PASSWORD s'il n'existe pas (pratique en local). */
 export async function ensureAdmin(log: FastifyBaseLogger) {
   if (!env.adminEmail || !env.adminPassword) return;
   const email = env.adminEmail.trim().toLowerCase();
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return;
   await prisma.user.create({
-    data: { email, name: env.adminName, passwordHash: await hashPassword(env.adminPassword) },
+    data: {
+      email,
+      name: env.adminName,
+      isSuperAdmin: true,
+      passwordHash: await hashPassword(env.adminPassword),
+    },
   });
   log.info({ email }, 'Compte admin créé');
 }

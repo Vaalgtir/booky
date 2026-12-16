@@ -5,6 +5,7 @@ import { prisma } from './db';
 import { env } from './env';
 import { sendError } from './lib/http';
 import { authPlugin, requireUser } from './plugins/auth';
+import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { demoRoutes } from './routes/demo';
 import { registerReadRoutes } from './routes/read';
@@ -13,7 +14,7 @@ import { writeRoutes } from './routes/write';
 export async function buildApp() {
   const app = Fastify({
     logger: env.isTest ? false : { level: 'info' },
-    // Nombre de proxys de confiance (Cloudflare → Traefik → nginx → api).
+    // Nombre de proxys de confiance (en production : Cloudflare → Traefik → nginx → api, soit 3).
     trustProxy: (env.trustProxy || false) as unknown as boolean,
     bodyLimit: 10 * 1024 * 1024,
   });
@@ -30,6 +31,7 @@ export async function buildApp() {
   await app.register(
     async (api) => {
       await api.register(authRoutes);
+      await api.register(adminRoutes);
       await api.register(writeRoutes);
       registerReadRoutes(api, (req) => ({ mode: 'user', userId: requireUser(req) }));
     },

@@ -1,26 +1,42 @@
 /**
- * Crée un compte (les inscriptions sont fermées).
- *   npm run user:create -w @booky/api -- email@exemple.fr "Nom" [motdepasse]
- * En production : docker compose exec api node dist/create-user.js email@exemple.fr "Nom"
- * Sans mot de passe fourni, un mot de passe est généré et affiché une fois.
+ * Crée un compte, ou réinitialise son mot de passe s'il existe (les inscriptions sont fermées).
+ *
+ *   create-user <email> [nom] [motdepasse] [--super-admin]
+ *
+ * --super-admin : le compte peut créer d'autres comptes depuis la page Comptes de l'app.
+ * Sans mot de passe fourni, un mot de passe est généré et affiché une seule fois.
+ *
+ * En développement : npm run user:create -w @booky/api -- moi@exemple.fr "Nom" --super-admin
+ * En Docker        : docker compose exec api node dist/create-user.js moi@exemple.fr "Nom" --super-admin
+ * Sur Coolify      : deploy/booky-user.sh moi@exemple.fr "Nom" --super-admin
  */
-import { randomBytes } from 'node:crypto';
 import { prisma } from '../src/db';
-import { hashPassword } from '../src/plugins/auth';
+import { generatePassword, hashPassword } from '../src/plugins/auth';
 
-const [email, name = '', given] = process.argv.slice(2);
-if (!email) {
-  console.error('Usage : create-user <email> [nom] [motdepasse]');
+const args = process.argv.slice(2);
+const superAdmin = args.includes('--super-admin');
+const [email, name = '', given] = args.filter((a) => !a.startsWith('--'));
+if (!email?.includes('@')) {
+  console.error('Usage : create-user <email> [nom] [motdepasse] [--super-admin]');
   process.exit(1);
 }
-const password = given ?? randomBytes(9).toString('base64url');
+const password = given ?? generatePassword();
 const normalized = email.trim().toLowerCase();
 const passwordHash = await hashPassword(password);
-await prisma.user.upsert({
+const existing = await prisma.user.findUnique({ where: { email: normalized } });
+if (existing?.isDemo) {
+  console.error('Ce compte est celui de la démo : il ne peut pas servir à se connecter.');
+  process.exit(1);
+}
+const user = await prisma.user.upsert({
   where: { email: normalized },
-  update: { passwordHash, name: name || undefined },
-  create: { email: normalized, name, passwordHash },
+  // Sans --super-admin, un compte existant garde son rôle.
+  update: { passwordHash, name: name || undefined, ...(superAdmin ? { isSuperAdmin: true } : {}) },
+  create: { email: normalized, name, passwordHash, isSuperAdmin: superAdmin },
 });
-console.log(`Compte prêt : ${normalized}`);
+if (existing) await prisma.session.deleteMany({ where: { userId: user.id } });
+console.log(
+  `${existing ? 'Mot de passe réinitialisé' : 'Compte créé'} : ${normalized}${user.isSuperAdmin ? ' (super admin)' : ''}`,
+);
 if (!given) console.log(`Mot de passe : ${password}`);
 await prisma.$disconnect();

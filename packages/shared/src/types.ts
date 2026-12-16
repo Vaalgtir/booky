@@ -7,8 +7,25 @@ export interface UserDTO {
   id: string;
   email: string;
   name: string;
+  isSuperAdmin: boolean;
   onboardedAt: string | null;
   prefs: { theme?: 'light' | 'dark' | 'system'; notesPanelWidth?: number };
+}
+
+/** Compte vu par un super admin (page Comptes). */
+export interface AdminUserDTO {
+  id: string;
+  email: string;
+  name: string;
+  isSuperAdmin: boolean;
+  createdAt: string;
+  projects: number;
+}
+
+/** Réponse à la création d'un compte ou à la réinitialisation d'un mot de passe : affiché une seule fois. */
+export interface AdminUserPasswordDTO {
+  user: AdminUserDTO;
+  password: string;
 }
 
 export interface ProjectDTO {

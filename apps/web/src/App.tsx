@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Spinner } from './components/ui';
 import { useMe } from './lib/queries';
 import { appSpace, demoSpace, SpaceProvider } from './lib/space';
+import { Accounts } from './routes/Accounts';
 import { AppShell } from './routes/AppShell';
 import { Landing } from './routes/Landing';
 import { Login } from './routes/Login';
@@ -66,6 +67,7 @@ export function App() {
             <Route index element={<Projects />} />
             <Route path="aide" element={<Help />} />
             <Route path="aide/:slug" element={<Help />} />
+            <Route path="comptes" element={<Accounts />} />
           </Route>
           <Route path="p/:pid" element={<AppProjectLayout />}>
             {projectRoutes}

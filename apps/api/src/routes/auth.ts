@@ -10,6 +10,7 @@ export function toUserDTO(u: User): UserDTO {
     id: u.id,
     email: u.email,
     name: u.name,
+    isSuperAdmin: u.isSuperAdmin,
     onboardedAt: u.onboardedAt?.toISOString() ?? null,
     prefs: (u.prefs as UserDTO['prefs']) ?? {},
   };

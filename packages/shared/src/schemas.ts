@@ -5,6 +5,12 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const adminUserCreateSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  name: z.string().trim().max(80).default(''),
+  isSuperAdmin: z.boolean().default(false),
+});
+
 export const projectCreateSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional().default(''),
@@ -104,6 +110,7 @@ export const prefsSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+export type AdminUserCreateInput = z.input<typeof adminUserCreateSchema>;
 export type CommentCreateInput = z.input<typeof commentCreateSchema>;
 export type CommentUpdateInput = z.infer<typeof commentUpdateSchema>;
 export type ContentSaveInput = z.infer<typeof contentSaveSchema>;

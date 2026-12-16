@@ -19,6 +19,11 @@ const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 export async function hashPassword(pw: string) {
   return bcrypt.hash(pw, 12);
 }
+/** Mot de passe aléatoire lisible (12 caractères base64url), affiché une seule fois. */
+export function generatePassword() {
+  return randomBytes(9).toString('base64url');
+}
+
 export async function verifyPassword(pw: string, hash: string) {
   return bcrypt.compare(pw, hash);
 }
@@ -57,4 +62,12 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
 export function requireUser(req: FastifyRequest): string {
   if (!req.userId) throw new HttpError(401, 'UNAUTHENTICATED', 'Connexion requise');
   return req.userId;
+}
+
+/** Exige un super admin : 401 sans session, 403 pour un compte ordinaire. */
+export async function requireSuperAdmin(req: FastifyRequest): Promise<string> {
+  const userId = requireUser(req);
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isSuperAdmin: true } });
+  if (!user?.isSuperAdmin) throw new HttpError(403, 'FORBIDDEN', 'Réservé aux super admins');
+  return userId;
 }

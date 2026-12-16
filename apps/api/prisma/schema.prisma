@@ -37,6 +37,8 @@ model User {
   name         String    @default("")
   passwordHash String
   isDemo       Boolean   @default(false)
+  /// Peut créer et gérer les comptes (page Comptes de l'app, script create-user --super-admin).
+  isSuperAdmin Boolean   @default(false)
   onboardedAt  DateTime?
   prefs        Json      @default("{}")
   createdAt    DateTime  @default(now())

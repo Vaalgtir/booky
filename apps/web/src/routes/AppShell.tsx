@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Booky } from '../components/brand/Booky';
-import { IconBooks, IconHelp, IconLogout, IconMoon, IconSun } from '../components/ui/icons';
+import { IconBooks, IconHelp, IconLogout, IconMoon, IconSun, IconUsers } from '../components/ui/icons';
 import { Tour } from '../features/onboarding/Tour';
 import { api } from '../lib/api';
 import { ACCESS_MAILTO } from '../lib/contact';
@@ -92,6 +92,11 @@ function Sidebar() {
       <NavLink to="/app/aide" className={item}>
         <IconHelp /> Aide et tutoriels
       </NavLink>
+      {me.data?.isSuperAdmin && (
+        <NavLink to="/app/comptes" className={item}>
+          <IconUsers /> Comptes
+        </NavLink>
+      )}
       <div className="flex-1" />
       <ThemeToggle />
       <button
