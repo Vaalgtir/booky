@@ -169,3 +169,11 @@ export const IconUsers = (p: P) => (
     <path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
   </Svg>
 );
+export const IconSettings = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+    <circle cx="16" cy="6" r="2" />
+    <circle cx="10" cy="12" r="2" />
+    <circle cx="18" cy="18" r="2" />
+  </Svg>
+);

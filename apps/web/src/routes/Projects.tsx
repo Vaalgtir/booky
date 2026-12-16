@@ -1,11 +1,13 @@
+import type { ProjectDTO } from '@booky/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Booky } from '../components/brand/Booky';
-import { Button, Spinner } from '../components/ui';
-import { IconPlus } from '../components/ui/icons';
+import { Button, IconButton, Spinner } from '../components/ui';
+import { IconPlus, IconSettings } from '../components/ui/icons';
 import { createExampleProject, NewProjectButton } from '../features/projects/NewProject';
+import { ProjectSettingsModal } from '../features/projects/ProjectSettings';
 import { useMe, useProjects } from '../lib/queries';
 
 const fmtDate = (iso: string) =>
@@ -22,6 +24,7 @@ export function Projects() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<ProjectDTO | null>(null);
 
   const example = async () => {
     setBusy(true);
@@ -71,9 +74,20 @@ export function Projects() {
             <Link
               key={p.id}
               to={`/app/p/${p.id}`}
-              className="flex flex-col gap-2 rounded-xl border border-line bg-bg p-5 text-ink no-underline transition-shadow hover:shadow-md"
+              className="group relative flex flex-col gap-2 rounded-xl border border-line bg-bg p-5 text-ink no-underline transition-shadow hover:shadow-md"
             >
-              <strong className="font-serif text-lg font-semibold text-strong">{p.title}</strong>
+              <IconButton
+                label={`Paramètres de « ${p.title} »`}
+                className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setEditing(p);
+                }}
+              >
+                <IconSettings size={16} />
+              </IconButton>
+              <strong className="pr-8 font-serif text-lg font-semibold text-strong">{p.title}</strong>
               {p.description && <span className="line-clamp-2 text-sm text-muted">{p.description}</span>}
               <span className="mt-auto pt-2 text-xs text-muted">
                 {p.counts?.chapters ?? 0} chapitre{(p.counts?.chapters ?? 0) > 1 ? 's' : ''} ·{' '}
@@ -83,6 +97,7 @@ export function Projects() {
           ))}
         </div>
       </div>
+      {editing && <ProjectSettingsModal project={editing} open onClose={() => setEditing(null)} />}
     </main>
   );
 }

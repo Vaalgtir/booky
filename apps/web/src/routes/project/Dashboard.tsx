@@ -1,9 +1,10 @@
 import type { DocumentSummaryDTO, StoryNodeDTO } from '@booky/shared';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { Booky } from '../../components/brand/Booky';
 import { Spinner } from '../../components/ui';
-import { IconGraph, IconLock, IconPen } from '../../components/ui/icons';
+import { IconGraph, IconLock, IconPen, IconSettings } from '../../components/ui/icons';
+import { ProjectSettingsModal } from '../../features/projects/ProjectSettings';
 import { useProjectCtx } from '../../lib/project';
 import { useGraph, useProject, useTree } from '../../lib/queries';
 import { useSpace } from '../../lib/space';
@@ -32,6 +33,7 @@ export function Dashboard() {
   const project = useProject(pid);
   const tree = useTree(pid);
   const graph = useGraph(pid);
+  const [settings, setSettings] = useState(false);
 
   if (project.isLoading || tree.isLoading || graph.isLoading) {
     return (
@@ -63,6 +65,7 @@ export function Dashboard() {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
+      <ProjectSettingsModal project={project.data} open={settings} onClose={() => setSettings(false)} />
       <header className="flex h-[52px] shrink-0 items-center border-b border-line px-6">
         <h1 className="m-0 text-[15px] font-semibold text-strong">Tableau de bord</h1>
       </header>
@@ -91,6 +94,13 @@ export function Dashboard() {
               >
                 <IconGraph size={15} /> Vue graphique
               </Link>
+              <button
+                type="button"
+                onClick={() => setSettings(true)}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-bg px-3.5 text-sm font-medium text-ink hover:bg-hover"
+              >
+                <IconSettings size={15} /> Paramètres
+              </button>
             </div>
           </section>
 
