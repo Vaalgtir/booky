@@ -1,5 +1,12 @@
-# Booky en production (Coolify). Le proxy de Coolify publie le service web ; rien n'est exposé sur l'hôte.
-# Variables à définir dans Coolify : POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD (ADMIN_NAME facultatif).
+# Booky en production (Coolify). Voir deploy/README.md.
+#
+# Rien n'est construit sur le serveur : les images sont construites par GitHub Actions et publiées sur
+# ghcr.io, étiquetées par commit. Coolify fournit SOURCE_COMMIT (le commit déployé) et tire l'image
+# correspondante ; « Redeploy » d'un ancien déploiement revient donc exactement à ses images.
+#
+# Aucun port publié : le proxy de Coolify (Traefik) joint le service web par le réseau Docker.
+# Variables à définir dans Coolify : POSTGRES_PASSWORD (obligatoire), CONTACT_EMAIL (facultatif).
+# Les comptes se créent ensuite avec deploy/booky-user.sh (aucun mot de passe dans l'environnement).
 
 services:
   db:
@@ -11,6 +18,8 @@ services:
       POSTGRES_DB: booky
     volumes:
       - booky-db:/var/lib/postgresql/data
+      # Sauvegardes quotidiennes (tâche planifiée Coolify sur ce service, voir deploy/README.md).
+      - booky-backups:/backups
     networks: [internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U booky -d booky"]
@@ -19,17 +28,13 @@ services:
       retries: 10
 
   api:
-    build:
-      context: ..
-      dockerfile: apps/api/Dockerfile
+    image: ghcr.io/vaalgtir/booky-api:${SOURCE_COMMIT:-latest}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://booky:${POSTGRES_PASSWORD}@db:5432/booky
-      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL manquant}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant}
-      ADMIN_NAME: ${ADMIN_NAME:-Admin}
       COOKIE_SECURE: "true"
-      TRUST_PROXY: "2"
+      # Proxys de confiance : Cloudflare → Traefik → nginx (service web) → api.
+      TRUST_PROXY: "3"
     expose: ["3001"]
     networks: [internal]
     depends_on:
@@ -37,10 +42,10 @@ services:
         condition: service_healthy
 
   web:
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
+    image: ghcr.io/vaalgtir/booky-web:${SOURCE_COMMIT:-latest}
     restart: unless-stopped
+    environment:
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     expose: ["80"]
     networks: [internal, default]
     depends_on:
@@ -49,6 +54,7 @@ services:
 
 volumes:
   booky-db:
+  booky-backups:
 
 networks:
   internal:

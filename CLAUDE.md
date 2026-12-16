@@ -7,6 +7,7 @@ Plateforme d'écriture de livre. Tout le produit (textes, commits, interface) es
 - npm workspaces : `packages/shared` (TypeScript consommé tel quel, Zod 4), `apps/api` (Fastify 5, Prisma 6, Postgres 17), `apps/web` (React 19, Vite 7, react-router 7, TanStack Query 5, Tailwind 4, TipTap 3, Excalidraw).
 - Front et back séparés, pas de Next.js. Biome pour le lint et le format.
 - Le front n'appelle l'API que via `/api` (proxy Vite en dev, nginx en Docker) : même origine, cookie de session httpOnly.
+- Production : images construites par GitHub Actions (`.github/workflows/ci-deploy.yml`), publiées sur ghcr.io et tirées par Coolify (`deploy/docker-compose.yml`, `deploy/README.md`). Rien n'est construit sur le serveur.
 
 ## Règles produit à ne pas casser
 
@@ -16,7 +17,8 @@ Plateforme d'écriture de livre. Tout le produit (textes, commits, interface) es
 - **Mise en forme et commentaires = marques.** Le menu de sélection (`features/editor/SelectionMenu.tsx`) et les commentaires n'ajoutent que des marques TipTap (`features/editor/marks.ts`) : majuscules en `text-transform`, ancre `comment` avec l'id du commentaire. Le texte brut ne change pas, donc la preuve d'écriture non plus. Le corps des commentaires vit dans la table `Comment`.
 - **Navigation par projet.** `routes/ProjectLayout.tsx` porte la barre latérale (sections + explorateur, redimensionnable) et reste montée entre les pages du projet (tableau de bord, vue graphique, recherche, document) : ne pas remettre d'explorateur dans les pages elles-mêmes.
 - **Versions** : arbre via `parentId` ; restaurer crée une version RESTORE, « repartir de » crée un nouveau document. Rien n'est effacé.
-- Pas d'inscription : comptes créés par `create-user` ; la landing renvoie vers un mailto.
+- Pas d'inscription : comptes créés par un super admin (`User.isSuperAdmin`, page `/app/comptes`, routes `/api/admin/*`) ou par `create-user [--super-admin]`. La landing renvoie vers un mailto.
+- **Projet open source (MIT), dépôt public** : aucune donnée personnelle ni secret dans le code. Ce qui dépend de l'instance passe par l'environnement ; côté front, au démarrage du conteneur web via `/config.js` (`apps/web/nginx.conf.template`, plugin Vite en dev, lu par `lib/contact.ts`), jamais au build : les images publiées sont communes à tous.
 
 ## Tests
 
