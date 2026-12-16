@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { Spinner } from './components/ui';
+import { TourProvider, useAutoStartTour } from './features/onboarding/Tour';
 import { useMe } from './lib/queries';
 import { appSpace, demoSpace, SpaceProvider } from './lib/space';
 import { Accounts } from './routes/Accounts';
@@ -28,7 +29,9 @@ function Loading() {
 function RequireAuth() {
   const me = useMe();
   const loc = useLocation();
-  if (me.isLoading) return <Loading />;
+  // Première connexion : on part faire la visite guidée dans la démo.
+  const touring = useAutoStartTour(me.data);
+  if (me.isLoading || touring) return <Loading />;
   if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
   return (
     <SpaceProvider space={appSpace}>
@@ -55,26 +58,28 @@ const projectRoutes = [
 
 export function App() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/demo" element={<DemoSpace />}>
-          <Route element={<DemoProjectLayout />}>{projectRoutes}</Route>
-        </Route>
-        <Route path="/app" element={<RequireAuth />}>
-          <Route element={<AppShell />}>
-            <Route index element={<Projects />} />
-            <Route path="aide" element={<Help />} />
-            <Route path="aide/:slug" element={<Help />} />
-            <Route path="comptes" element={<Accounts />} />
+    <TourProvider>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/demo" element={<DemoSpace />}>
+            <Route element={<DemoProjectLayout />}>{projectRoutes}</Route>
           </Route>
-          <Route path="p/:pid" element={<AppProjectLayout />}>
-            {projectRoutes}
+          <Route path="/app" element={<RequireAuth />}>
+            <Route element={<AppShell />}>
+              <Route index element={<Projects />} />
+              <Route path="aide" element={<Help />} />
+              <Route path="aide/:slug" element={<Help />} />
+              <Route path="comptes" element={<Accounts />} />
+            </Route>
+            <Route path="p/:pid" element={<AppProjectLayout />}>
+              {projectRoutes}
+            </Route>
           </Route>
-        </Route>
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </TourProvider>
   );
 }

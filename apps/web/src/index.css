@@ -299,3 +299,29 @@ html:has(.landing-section) {
     scroll-behavior: auto;
   }
 }
+
+/* Visite guidée : anneau qui respire autour de l'élément montré. */
+.tour-hole::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--accent);
+  animation: tour-pulse 1.8s ease-out infinite;
+}
+@keyframes tour-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole::after {
+    animation: none;
+    opacity: 0;
+  }
+}

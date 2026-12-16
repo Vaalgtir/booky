@@ -8,6 +8,7 @@ import { IconHelp, IconPlus } from '../../components/ui/icons';
 import { ApiError, api } from '../../lib/api';
 import { useInvalidate } from '../../lib/queries';
 import { useSpace } from '../../lib/space';
+import { TOUR_SELECT_SCENE } from '../onboarding/events';
 import { layoutGraph } from './layout';
 import { NodePanel } from './NodePanel';
 import { StorylineModal } from './StorylineModal';
@@ -47,6 +48,27 @@ export function StoryGraph({ pid, graph, onOpenFolder }: Props) {
     }
     laneCount.current = n;
   }, [graph.storylines.length]);
+  // La visite guidée peut choisir une scène à montrer (de préférence partagée, avec chapitre).
+  useEffect(() => {
+    const onTour = () => {
+      if (selected) return;
+      const pick =
+        graph.nodes.find((n) => n.chapterDocId && L.nodePos.get(n.id)?.shared) ??
+        graph.nodes.find((n) => n.chapterDocId) ??
+        graph.nodes[0];
+      if (!pick) return;
+      setSelected(pick.id);
+      const p = L.nodePos.get(pick.id);
+      if (p && scroller.current)
+        scroller.current.scrollTo({
+          left: Math.max(0, p.x - scroller.current.clientWidth / 2),
+          behavior: 'smooth',
+        });
+    };
+    window.addEventListener(TOUR_SELECT_SCENE, onTour);
+    return () => window.removeEventListener(TOUR_SELECT_SCENE, onTour);
+  }, [selected, graph.nodes, L]);
+
   const t = cursor ?? (graph.nodes.length ? graph.nodes[Math.floor(graph.nodes.length / 2)].time : 0);
   const now = nowAt(graph.storylines, graph.nodes, t);
   const selectedNode = graph.nodes.find((n) => n.id === selected) ?? null;
@@ -145,7 +167,7 @@ export function StoryGraph({ pid, graph, onOpenFolder }: Props) {
             +
           </IconButton>
           {!space.readOnly && (
-            <Button size="sm" onClick={() => setLaneModal('new')}>
+            <Button size="sm" data-tour="add-line" onClick={() => setLaneModal('new')}>
               <IconPlus size={14} /> Ligne
             </Button>
           )}
@@ -165,7 +187,7 @@ export function StoryGraph({ pid, graph, onOpenFolder }: Props) {
             )}
           </div>
         ) : (
-          <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto">
+          <div ref={scroller} data-tour="graph" className="relative min-h-0 flex-1 overflow-auto">
             <svg
               width={L.width}
               height={L.height + 8}
@@ -288,7 +310,10 @@ export function StoryGraph({ pid, graph, onOpenFolder }: Props) {
           </div>
         )}
         {!empty && (
-          <label className="flex h-10 shrink-0 items-center gap-3 border-t border-line px-4 text-xs text-muted">
+          <label
+            data-tour="cursor"
+            className="flex h-10 shrink-0 items-center gap-3 border-t border-line px-4 text-xs text-muted"
+          >
             Curseur
             <input
               type="range"
@@ -304,7 +329,10 @@ export function StoryGraph({ pid, graph, onOpenFolder }: Props) {
         )}
       </div>
 
-      <aside className="hidden w-[300px] shrink-0 flex-col overflow-auto border-l border-line md:flex">
+      <aside
+        data-tour="graph-side"
+        className="hidden w-[300px] shrink-0 flex-col overflow-auto border-l border-line md:flex"
+      >
         {selectedNode ? (
           <NodePanel
             key={selectedNode.id}

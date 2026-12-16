@@ -5,9 +5,10 @@ import { Booky } from '../components/brand/Booky';
 import { cx, Spinner } from '../components/ui';
 import { IconBack, IconGraph, IconHelp, IconHome, IconLogout, IconSearch } from '../components/ui/icons';
 import { Explorer } from '../features/explorer/Explorer';
+import { useTour } from '../features/onboarding/Tour';
 import { api } from '../lib/api';
 import { type ProjectContext, ProjectCtx } from '../lib/project';
-import { useProject, useTree } from '../lib/queries';
+import { useMe, useProject, useTree } from '../lib/queries';
 import { useSpace } from '../lib/space';
 import { DemoBanner, ThemeToggle } from './AppShell';
 
@@ -79,6 +80,8 @@ function ProjectLayout({ pid }: { pid: string }) {
 
 function ProjectSidebar({ pid, reveal }: { pid: string; reveal: { id: string; n: number } | null }) {
   const space = useSpace();
+  const tour = useTour();
+  const me = useMe(space.demo && tour.step !== null);
   const project = useProject(pid);
   const tree = useTree(pid);
   const base = space.projectPath(pid);
@@ -123,7 +126,7 @@ function ProjectSidebar({ pid, reveal }: { pid: string; reveal: { id: string; n:
             <div className="line-clamp-2 text-xs text-muted">{project.data.description}</div>
           )}
         </div>
-        <nav aria-label="Sections du projet" className="flex flex-col gap-0.5">
+        <nav aria-label="Sections du projet" data-tour="sections" className="flex flex-col gap-0.5">
           <SectionLink to={base} end icon={<IconHome size={15} />}>
             Tableau de bord
           </SectionLink>
@@ -137,7 +140,7 @@ function ProjectSidebar({ pid, reveal }: { pid: string; reveal: { id: string; n:
       </div>
 
       <div className="mt-3 flex items-center px-4 pb-1 text-xs font-semibold text-muted">Fichiers</div>
-      <div className="min-h-0 flex-1 overflow-auto px-2 pb-2 max-md:max-h-[40vh]">
+      <div data-tour="explorer" className="min-h-0 flex-1 overflow-auto px-2 pb-2 max-md:max-h-[40vh]">
         {tree.data ? (
           <Explorer
             pid={pid}
@@ -163,14 +166,23 @@ function ProjectSidebar({ pid, reveal }: { pid: string; reveal: { id: string; n:
           </NavLink>
         )}
         <ThemeToggle />
-        {space.demo && (
-          <Link
-            to="/"
-            className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-ink no-underline hover:bg-hover"
-          >
-            <IconLogout /> Quitter la démo
-          </Link>
-        )}
+        {space.demo &&
+          (tour.step !== null && me.data ? (
+            <button
+              type="button"
+              onClick={() => tour.finish()}
+              className="flex items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-ink hover:bg-hover"
+            >
+              <IconLogout /> Retour à mon compte
+            </button>
+          ) : (
+            <Link
+              to="/"
+              className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-ink no-underline hover:bg-hover"
+            >
+              <IconLogout /> Quitter la démo
+            </Link>
+          ))}
       </div>
 
       <SideResize width={width} onWidth={setWidth} onCommit={commit} />

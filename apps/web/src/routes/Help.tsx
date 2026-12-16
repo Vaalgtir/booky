@@ -10,7 +10,7 @@ import Lignes from '../content/aide/lignes-et-curseur.mdx';
 import Preuve from '../content/aide/preuve-d-ecriture.mdx';
 import Raccourcis from '../content/aide/raccourcis.mdx';
 import Versions from '../content/aide/versions.mdx';
-import { useRestartTour } from '../features/onboarding/Tour';
+import { useTour } from '../features/onboarding/Tour';
 import { ACCESS_MAILTO, CONTACT_EMAIL } from '../lib/contact';
 
 interface Article {
@@ -66,7 +66,7 @@ export const ARTICLES: Article[] = [
 ];
 
 function Home() {
-  const restart = useRestartTour();
+  const tour = useTour();
   return (
     <>
       <div className="flex items-center gap-5">
@@ -91,9 +91,11 @@ function Home() {
       <div className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-side p-4">
         <div className="min-w-0 flex-1">
           <div className="font-medium text-strong">Revoir la visite guidée</div>
-          <div className="text-[13px] text-muted">Booky vous refait le tour en cinq étapes.</div>
+          <div className="text-[13px] text-muted">
+            Booky vous refait le tour dans le projet d’exemple, outil par outil, puis vous ramène ici.
+          </div>
         </div>
-        <Button onClick={() => restart().catch(() => toast.error('La visite n’a pas pu être relancée.'))}>
+        <Button onClick={() => tour.start().catch(() => toast.error('La visite n’a pas pu être relancée.'))}>
           Relancer la visite
         </Button>
       </div>
