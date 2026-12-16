@@ -114,8 +114,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Étiqueter les images vérifiées « latest »
         run: |
+          owner=${GITHUB_REPOSITORY_OWNER,,} # les noms d'images sont en minuscules
           for app in api web; do
-            img=ghcr.io/${{ github.repository_owner }}/booky-$app
+            img=ghcr.io/$owner/booky-$app
             docker buildx imagetools create -t "$img:latest" "$img:${{ github.sha }}"
           done
       # L'auto-deploy de Coolify est coupé : seul ce job, après les vérifications, déclenche un déploiement.
