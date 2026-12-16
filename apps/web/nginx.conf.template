@@ -1,3 +1,4 @@
+# Modèle lu par l'image nginx au démarrage : ${CONTACT_EMAIL} y est remplacé (NGINX_ENVSUBST_FILTER).
 server {
   listen 80;
   server_name _;
@@ -10,6 +11,13 @@ server {
   location = /healthz {
     access_log off;
     return 200 "ok";
+  }
+
+  # Réglages de l'instance, lus par le front avant son démarrage (voir src/lib/contact.ts).
+  location = /config.js {
+    default_type application/javascript;
+    add_header Cache-Control "no-cache";
+    return 200 'window.BOOKY_CONFIG = { contactEmail: "${CONTACT_EMAIL}" };';
   }
 
   location /api/ {

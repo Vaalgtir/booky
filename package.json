@@ -1,6 +1,8 @@
 {
   "name": "booky",
   "private": true,
+  "license": "MIT",
+  "repository": "github:Vaalgtir/booky",
   "type": "module",
   "workspaces": [
     "packages/*",

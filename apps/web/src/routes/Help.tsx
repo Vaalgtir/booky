@@ -97,13 +97,15 @@ function Home() {
           Relancer la visite
         </Button>
       </div>
-      <p className="mt-6 text-sm text-muted">
-        Une question sans réponse ici ? Écrivez à{' '}
-        <a href={ACCESS_MAILTO} className="text-accent-text">
-          {CONTACT_EMAIL}
-        </a>
-        .
-      </p>
+      {CONTACT_EMAIL && (
+        <p className="mt-6 text-sm text-muted">
+          Une question sans réponse ici ? Écrivez à{' '}
+          <a href={ACCESS_MAILTO} className="text-accent-text">
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
+      )}
     </>
   );
 }

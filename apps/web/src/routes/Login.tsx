@@ -68,10 +68,14 @@ export function Login() {
         </form>
         <p className="m-0 text-center text-sm text-muted">
           Pas encore de compte ?{' '}
-          <a href={ACCESS_MAILTO} className="text-ink underline">
-            Demander un accès
-          </a>{' '}
-          ou{' '}
+          {ACCESS_MAILTO && (
+            <>
+              <a href={ACCESS_MAILTO} className="text-ink underline">
+                Demander un accès
+              </a>{' '}
+              ou{' '}
+            </>
+          )}
           <Link to="/demo" className="text-ink underline">
             tester la démo
           </Link>

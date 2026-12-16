@@ -1,3 +1,5 @@
+import { ACCESS_MAILTO, CONTACT_EMAIL } from '../../lib/contact';
+
 # Questions fréquentes
 
 ## Pourquoi je ne peux pas coller de texte dans un chapitre ?
@@ -22,4 +24,4 @@ Booky est pensé pour l’ordinateur. Sur téléphone, vous pouvez consulter vos
 
 ## Comment avoir un compte pour un ami ?
 
-Les comptes sont ouverts à la main, gratuitement, pour garder le serveur léger. Écrivez à playtime0972@gmail.com.
+Les comptes sont ouverts à la main, gratuitement, pour garder le serveur léger. {CONTACT_EMAIL ? <>Écrivez à <a href={ACCESS_MAILTO}>{CONTACT_EMAIL}</a>.</> : <>Demandez à la personne qui gère ce Booky.</>}

@@ -11,7 +11,9 @@ COPY apps/web apps/web
 RUN cd apps/web && npx vite build
 
 FROM nginx:1.29-alpine
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Seule CONTACT_EMAIL est substituée dans le modèle (les $variables de nginx restent intactes).
+ENV CONTACT_EMAIL="" NGINX_ENVSUBST_FILTER="^CONTACT_EMAIL$"
+COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \

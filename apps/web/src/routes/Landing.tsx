@@ -192,12 +192,14 @@ function Ctas({ center }: { center?: boolean }) {
       >
         Essayer la démo
       </Link>
-      <a
-        href={ACCESS_MAILTO}
-        className="landing-btn inline-flex h-11 items-center rounded-full border border-line bg-bg px-5 text-[15px] font-medium text-ink no-underline hover:bg-hover"
-      >
-        Demander un accès
-      </a>
+      {ACCESS_MAILTO && (
+        <a
+          href={ACCESS_MAILTO}
+          className="landing-btn inline-flex h-11 items-center rounded-full border border-line bg-bg px-5 text-[15px] font-medium text-ink no-underline hover:bg-hover"
+        >
+          Demander un accès
+        </a>
+      )}
     </div>
   );
 }
@@ -705,9 +707,11 @@ export function Landing() {
           <span className="flex items-center gap-2">
             <Booky mood="mini" size={20} /> Booky · écrire un livre, à la main
           </span>
-          <a href={ACCESS_MAILTO} className="text-muted">
-            {CONTACT_EMAIL}
-          </a>
+          {CONTACT_EMAIL && (
+            <a href={ACCESS_MAILTO} className="text-muted">
+              {CONTACT_EMAIL}
+            </a>
+          )}
         </div>
       </footer>
     </div>
