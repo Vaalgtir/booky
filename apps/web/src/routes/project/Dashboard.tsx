@@ -86,6 +86,7 @@ export function Dashboard() {
               )}
               <Link
                 to={`${base}/graphe`}
+                data-tour="dash-graph"
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3.5 text-sm font-medium text-ink no-underline hover:bg-hover"
               >
                 <IconGraph size={15} /> Vue graphique
@@ -95,6 +96,7 @@ export function Dashboard() {
 
           <section
             aria-label="Chiffres du projet"
+            data-tour="stats"
             className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]"
           >
             <Stat label="Mots écrits" value={nf(words)} hint="dans les chapitres" />
@@ -105,7 +107,7 @@ export function Dashboard() {
           </section>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <Card title="Chapitres" aside="dans l’ordre de l’histoire">
+            <Card title="Chapitres" aside="dans l’ordre de l’histoire" tour="chapters">
               {chapters.length === 0 ? (
                 <Empty>
                   Pas encore de chapitre. Dans la vue graphique, choisissez une scène puis « Écrire le
@@ -214,9 +216,19 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+function Card({
+  title,
+  aside,
+  tour,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  tour?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-line p-3">
+    <section data-tour={tour} className="flex flex-col gap-2 rounded-xl border border-line p-3">
       <div className="flex items-baseline justify-between px-2 pt-1">
         <h3 className="m-0 text-sm font-semibold text-strong">{title}</h3>
         {aside && <span className="text-xs text-muted">{aside}</span>}

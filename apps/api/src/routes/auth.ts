@@ -53,9 +53,4 @@ export async function authRoutes(app: FastifyInstance) {
     const userId = requireUser(req);
     return toUserDTO(await prisma.user.update({ where: { id: userId }, data: { onboardedAt: new Date() } }));
   });
-
-  app.post('/me/onboarding/reset', async (req) => {
-    const userId = requireUser(req);
-    return toUserDTO(await prisma.user.update({ where: { id: userId }, data: { onboardedAt: null } }));
-  });
 }

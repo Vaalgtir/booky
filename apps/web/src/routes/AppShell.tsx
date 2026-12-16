@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Booky } from '../components/brand/Booky';
 import { IconBooks, IconHelp, IconLogout, IconMoon, IconSun, IconUsers } from '../components/ui/icons';
-import { Tour } from '../features/onboarding/Tour';
+import { useTour } from '../features/onboarding/Tour';
 import { api } from '../lib/api';
 import { ACCESS_MAILTO } from '../lib/contact';
 import { useMe } from '../lib/queries';
@@ -13,6 +13,8 @@ import { useTheme } from '../lib/theme';
 export function DemoBanner() {
   const qc = useQueryClient();
   const nav = useNavigate();
+  const me = useMe();
+  const tour = useTour();
   const reset = async () => {
     if (!window.confirm('Effacer vos modifications et revenir à la démo d’origine ?')) return;
     const { resetDemo } = await import('../demo/backend');
@@ -21,6 +23,18 @@ export function DemoBanner() {
     nav('/demo');
     toast('La démo est revenue à son état d’origine.');
   };
+  if (tour.step !== null && me.data)
+    return (
+      <div
+        data-demo-banner
+        className="flex shrink-0 items-center justify-center border-b border-[#F5C8B8] bg-accent-soft px-4 py-2 text-[13px] text-accent-soft-text dark:border-line"
+      >
+        <span>
+          <strong>Visite guidée.</strong> Vous êtes dans un projet d’exemple : rien n’est enregistré. À la fin
+          de la visite, vous retrouvez votre compte.
+        </span>
+      </div>
+    );
   return (
     <div
       data-demo-banner
@@ -37,6 +51,15 @@ export function DemoBanner() {
       >
         Réinitialiser
       </button>
+      {tour.step === null && (
+        <button
+          type="button"
+          onClick={() => tour.start()}
+          className="rounded-md border border-[#F5C8B8] px-3 py-1.5 font-medium hover:bg-bg/60 dark:border-line"
+        >
+          Visite guidée
+        </button>
+      )}
       {ACCESS_MAILTO && (
         <a
           href={ACCESS_MAILTO}
@@ -121,7 +144,6 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col md:overflow-hidden">
         <Outlet />
       </div>
-      <Tour />
     </div>
   );
 }

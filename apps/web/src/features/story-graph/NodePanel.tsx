@@ -89,7 +89,7 @@ export function NodePanel({ pid, node, storylines, onClose, onOpenFolder }: Prop
     'w-full rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm text-ink outline-none hover:border-line focus:border-accent disabled:hover:border-transparent';
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div data-tour="scene" className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted">Scène</span>
         <IconButton label="Fermer" onClick={onClose}>
@@ -129,7 +129,13 @@ export function NodePanel({ pid, node, storylines, onClose, onOpenFolder }: Prop
       />
       <div className="flex gap-2">
         {(node.chapterDocId || !ro) && (
-          <Button variant="primary" size="sm" className="flex-1" onClick={openChapter}>
+          <Button
+            variant="primary"
+            size="sm"
+            className="flex-1"
+            data-tour="open-chapter"
+            onClick={openChapter}
+          >
             <IconPen size={14} />{' '}
             {node.chapterDocId ? (ro ? 'Lire le chapitre' : 'Ouvrir le chapitre') : 'Écrire le chapitre'}
           </Button>

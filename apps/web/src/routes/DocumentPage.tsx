@@ -284,6 +284,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
             />
             {chapter && (
               <span
+                data-tour="doc-lock"
                 className="hidden shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-soft-text sm:flex"
                 title="Les chapitres s’écrivent au clavier : le collage y est désactivé."
               >
@@ -298,6 +299,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
             {!drawing && (
               <Button
                 size="sm"
+                data-tour="doc-notes"
                 onClick={toggleNotes}
                 aria-pressed={side === 'notes'}
                 className={side === 'notes' ? 'bg-chip' : ''}
@@ -308,6 +310,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
             {!drawing && (
               <Button
                 size="sm"
+                data-tour="doc-comments"
                 onClick={toggleComments}
                 aria-pressed={side === 'comments'}
                 className={side === 'comments' ? 'bg-chip' : ''}
@@ -323,13 +326,14 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
             )}
             <Button
               size="sm"
+              data-tour="doc-history"
               onClick={() => setHistory((h) => (h ? null : chapter ? 'proof' : 'versions'))}
               aria-pressed={!!history}
             >
               <IconHistory size={15} /> <span className="hidden sm:inline">Historique</span>
             </Button>
             {!drawing && (
-              <Button size="sm" variant="primary" onClick={() => setFocus(true)}>
+              <Button size="sm" variant="primary" data-tour="doc-focus" onClick={() => setFocus(true)}>
                 <IconFocus size={15} /> <span className="hidden sm:inline">Mode focus</span>
               </Button>
             )}
@@ -337,6 +341,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
         )}
         {!focus && !drawing && (
           <div
+            data-tour="doc-toolbar"
             className="flex min-h-11 shrink-0 items-center border-b border-line px-4 transition-[padding] duration-300"
             style={{ paddingRight: notesOpen ? notesW : undefined }}
           >
@@ -373,7 +378,7 @@ function DocumentScreen({ doc, onReload }: { doc: DocumentDTO; onReload: () => v
               )}
               style={{ paddingRight: notesOpen ? notesW : undefined }}
             >
-              <div className="mx-auto px-6 pt-10" style={{ width: 'min(668px, 100%)' }}>
+              <div data-tour="doc-text" className="mx-auto px-6 pt-10" style={{ width: 'min(668px, 100%)' }}>
                 {showDiff &&
                   (version.data ? (
                     <DiffView before={version.data.plainText} after={currentPlain} />
